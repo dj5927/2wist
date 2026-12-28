@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/릴리즈-0.1.0-FF4562" alt="릴리즈: 0.1.0"></a>
-  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/BananaOS-RG%20DS-7C62BE" alt="BananaOS, RG DS"></a>
+  <a href="https://github.com/ievy3/2wist/releases"><img src="https://img.shields.io/github/downloads/ievy3/2wist/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=7C62BE&amp;cacheSeconds=3600" alt="다운로드"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/라이선스-GPL--3.0--or--later-2A1A52" alt="라이선스: GPL-3.0-or-later"></a>
 </p>
 
