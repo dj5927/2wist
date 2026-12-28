@@ -1,0 +1,6 @@
+# The graphics driver: Mesa 26.3.1, plus our patch. tree = git tree of that commit, patched = git tree after the patch.
+url https://gitlab.freedesktop.org/mesa/mesa.git
+commit fec8830e9c94b1d67f3d8469467d5529fb2978cd
+tree b05971cf8123f93b5b6259ebeda3f87e0504f177
+patched 7b96342e2a594cfc435a221056ee545c9a247bdd
+patch 66e0045c90c741afaaf4befa3658b02efe1a4aa180d51f86e54c21d0ec3bd6f6 patches/01-2wist-panfrost.patch

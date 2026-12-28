@@ -1,0 +1,4 @@
+/work/
+*.profdata*
+/core/patches.zip
+__pycache__/

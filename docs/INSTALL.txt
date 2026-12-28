@@ -1,0 +1,21 @@
+2wist 0.1.0 - test version for the RG DS on BananaOS
+
+Install
+1. Switch the handheld off and open the data partition of card 1 on a PC (the one with the folders "roms" and "banana").
+2. Copy the folders "2wist" and "store" from the ZIP to the top of the card and let them merge with what is there.
+   Do not delete an older "2wist" folder first: your saves are in it. Back it up.
+   Right place: 2wist/app/2wist and store/tiles/2wist.sh exist on the card.
+3. Eject the card safely, put it back, switch on and open Apps > 2wist. If it is not there, restart the handheld.
+
+BIOS and games (not included, use your own)
+- BIOS dumped from your own PS2 (.bin): roms/ps2/bios on card 1 or 2. 2wist asks for it and copies it once.
+- Games dumped from your own discs: roms/ps2 on card 1 or 2. CHD, ISO, CSO, BIN and IMG.
+
+Buttons in the list
+A play - B back - X settings - Y favourite - L/R tabs - SELECT search
+
+Uninstall
+Delete 2wist, store/tiles/2wist.sh and 2wist.png in store/tiles/media/box and store/tiles/media/label.
+Your saves are in 2wist/save and 2wist/system: copy them first.
+
+Source code, licences and help: https://github.com/ievy3/2wist
