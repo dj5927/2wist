@@ -20,6 +20,8 @@ RIBBON = (35.4, 9.2, 73.5, 47.4)
 LETTERS = (74.4, 11.3, 158.4, 46.3)
 # At this size the opening of the "s" closes with the SVG's stroke of 50: its two strokes are only about 43 apart. So the small pictures
 # get thinner strokes (SVG stroke: stroke here), and the two ends of the "s" stop a little earlier (units of the SVG).
+# In the SVG the "s" and the left end of the bar of the "t" are filled outlines; here they are drawn as strokes.
+SMALL_S = 'M877 609C863 594 843 589 825 594C800 601 800 623 828 634L862 646C915 664 889 716 841 714Q814 714 798 698'
 THIN = {50: 37, 54: 48}
 TRIM = {50: 11}
 
@@ -117,6 +119,12 @@ def shapes(path):
             group = {}
         elif tag[0] in ('path', 'circle'):
             a = {**group, **a}
+            if a.get('stroke') == 'none':
+                if a['d'].startswith('M938'):            # the end of the bar: the whole bar is a stroke below
+                    continue
+                a = {**group, 'd': SMALL_S, 'stroke-width': '50'}
+            elif a.get('d', '').endswith('M965 597H1011'):
+                a['d'] = a['d'].replace('M965 597H1011', 'M933 597H1011')
             stroke = a.get('stroke')
             part = 'letters' if stroke or tag[0] == 'circle' else 'ribbon'
             res.append((part, stroke or a['fill'], tag[0], a))
