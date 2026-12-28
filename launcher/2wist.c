@@ -1401,6 +1401,7 @@ static void *st_write_job(void *arg) {
     free(j->buf); free(j); __atomic_store_n(&st_busy_, 0, __ATOMIC_RELAXED);
     return NULL;
 }
+#include "pages.c"
 static int state_do(int what) {
     char path[1024], tmp[1032]; state_path(path, sizeof path); if(!path[0]) return 0; snprintf(tmp, sizeof tmp, "%s.tmp", path);
     double a = now();
@@ -1423,8 +1424,7 @@ static int state_do(int what) {
         if(sz<=0 || !st_load || !st_size || (size_t)sz!=st_size()) {
             fclose(f); say("상태 파일 크기 오류 %s (%ld)",path,sz); return 0;
         }
-        void *b = sz > 0 ? malloc(sz) : NULL; size_t r = b ? fread(b, 1, sz, f) : 0; fclose(f);
-        int ok = b && r == (size_t)sz && st_load(b, sz); free(b);
+        int ok = st_load_file(fileno(f), (size_t)sz, st_load); fclose(f);
         say("상태 불러오기 %s %s, %.0f ms", path, ok ? "됨" : "실패", (now() - a) * 1000);
         return ok;
     }
@@ -1432,6 +1432,7 @@ static int state_do(int what) {
 }
 static void ctl_poll(void);
 #include "board.c"
+#include "ram_mode.c"
 #include "level.c"
 static uint32_t board_fb(void) { return bd.on ? bd.fb : 0; }
 static int board_is_dark(void) { return bd.dark; }
@@ -1631,6 +1632,7 @@ int main(int argc, char **argv) {
     long probe_at = atol(envs("TWIST_STATE_PROBE", "0"));              // 시험용: 이 프레임에서 상태 저장 크기를 재 본다
     say("2wist: core=%s game=%s save=%s", argv[1], argv[2], savedir);
     opts_load(envs("TWIST_OPTS", "/data/2wist/app/normal.cfg"));
+    ram_mode();
     vk_on = !strcmp(envs("TWIST_VK", "0"), "1");
     idle.dir = envs("TWIST_BACKLIGHTS", idle.dir); idle.note = envs("TWIST_DARK_NOTE", idle.note); screen_idle_recover(&idle); drm_open(); if (!vk_on) egl_open(); input_open(); board_open();
     int resume=atoi(envs("TWIST_RESUME","0"));
@@ -1666,7 +1668,7 @@ int main(int argc, char **argv) {
     cur = 1;
     int load_pending=resume;
     if(handoff_fd<0) presenter_start();
-    board_start(); level_start();
+    board_start(); level_start(); pages_start();
     say("준비 끝 %.2f s", now() - t_start);
 
     // 주 루프

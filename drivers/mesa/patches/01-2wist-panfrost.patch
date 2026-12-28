@@ -1640,7 +1640,7 @@ index b2eb81a17def760e03e4fed3fd501eb4352caced..1ef9d6ec469939aa6a7ff7d5d14554dc
     struct pipe_context *gallium = (struct pipe_context *)ctx;
     struct panfrost_device *dev = pan_device(screen);
 diff --git a/src/gallium/drivers/panfrost/pan_context.h b/src/gallium/drivers/panfrost/pan_context.h
-index fdb750b0d190168445620760f6e969c056017f03..5278d761b972b982f44d80e3a5a07fadd0685e98 100644
+index fdb750b0d190168445620760f6e969c056017f03..f37f4d5b4343ee828237952ae5578c71eda13bfa 100644
 --- a/src/gallium/drivers/panfrost/pan_context.h
 +++ b/src/gallium/drivers/panfrost/pan_context.h
 @@ -120,6 +120,14 @@ struct panfrost_streamout {
@@ -1751,7 +1751,19 @@ index fdb750b0d190168445620760f6e969c056017f03..5278d761b972b982f44d80e3a5a07fad
     struct pipe_stream_output_info stream_output;
  
     struct panfrost_shader_key key;
-@@ -465,6 +514,18 @@ struct panfrost_uncompiled_shader {
+@@ -441,6 +490,11 @@ struct panfrost_uncompiled_shader {
+     */
+    const nir_shader *nir;
+ 
++   /* rgds-plus: the body of the NIR, serialized (see rgds_pack_nir). While it
++    * is set, nir has the shader_info and no code. */
++   void *nir_packed;
++   size_t nir_packed_size;
++
+    /* A BLAKE3 of the serialized NIR for the disk cache. */
+    unsigned char nir_blake3[BLAKE3_KEY_LEN];
+ 
+@@ -465,6 +519,18 @@ struct panfrost_uncompiled_shader {
  
     /* If gl_FragColor was lowered, we need to optimize the stores later */
     bool fragcolor_lowered;
@@ -1770,7 +1782,7 @@ index fdb750b0d190168445620760f6e969c056017f03..5278d761b972b982f44d80e3a5a07fad
  };
  
  /* The binary artefacts of compiling a shader. This differs from
-@@ -517,6 +578,17 @@ bool panfrost_disk_cache_retrieve(
+@@ -517,6 +583,17 @@ bool panfrost_disk_cache_retrieve(
  
  void panfrost_disk_cache_init(struct panfrost_screen *screen);
  
@@ -8345,7 +8357,7 @@ index e1237493a8415b7c470182c3a5883f4a7e28f9cf..908117c4adaf2bac6f506ea01d75045f
     bool is_gl3 = dev->debug & PAN_DBG_GL3;
  
 diff --git a/src/gallium/drivers/panfrost/pan_shader.c b/src/gallium/drivers/panfrost/pan_shader.c
-index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ffcca5e498 100644
+index 65a782c032884c84ad0eab2ba0f0c72b899c8853..93403e3e5b19da1242c4ed5a875430eb6a5a7266 100644
 --- a/src/gallium/drivers/panfrost/pan_shader.c
 +++ b/src/gallium/drivers/panfrost/pan_shader.c
 @@ -11,6 +11,7 @@
@@ -8508,18 +8520,45 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  static struct panfrost_uncompiled_shader *
  panfrost_alloc_shader(const nir_shader *nir)
  {
-@@ -260,7 +406,9 @@ panfrost_shader_get(struct pipe_screen *pscreen,
+@@ -94,6 +240,7 @@ lower_sample_mask_writes(nir_builder *b, nir_intrinsic_instr *intrin,
+ 
+ static void
+ panfrost_shader_compile(struct panfrost_screen *screen, const nir_shader *ir,
++                        const void *packed, size_t packed_size,
+                         struct util_debug_callback *dbg,
+                         const struct pan_varying_layout *varying_layout,
+                         struct panfrost_shader_key *key, unsigned req_local_mem,
+@@ -103,7 +250,14 @@ panfrost_shader_compile(struct panfrost_screen *screen, const nir_shader *ir,
+ 
+    struct panfrost_device *dev = pan_device(&screen->base);
+ 
+-   nir_shader *s = nir_shader_clone(NULL, ir);
++   nir_shader *s;
++   if (packed) {
++      struct blob_reader reader;
++      blob_reader_init(&reader, packed, packed_size);
++      s = nir_deserialize(NULL, ir->options, &reader);
++   } else {
++      s = nir_shader_clone(NULL, ir);
++   }
+ 
+    /* While graphics shaders are preprocessed at CSO create time, compute
+     * kernels are not preprocessed until they're cloned since the driver does
+@@ -260,8 +414,11 @@ panfrost_shader_get(struct pipe_screen *pscreen,
        bool use_layout = uncompiled->nir->info.stage != MESA_SHADER_FRAGMENT ||
                          state->key.fs.vs_varying_layout.known != 0;
        const struct pan_varying_layout *varying_layout =
 -         use_layout ? &uncompiled->vs_varying_layout : NULL;
+-      panfrost_shader_compile(screen, uncompiled->nir, dbg, varying_layout,
 +         !use_layout ? NULL :
 +         uncompiled->nir->info.stage == MESA_SHADER_FRAGMENT ?
 +            &state->key.fs.vs_varying_layout : &uncompiled->vs_varying_layout;
-       panfrost_shader_compile(screen, uncompiled->nir, dbg, varying_layout,
++      panfrost_shader_compile(screen, uncompiled->nir, uncompiled->nir_packed,
++                              uncompiled->nir_packed_size, dbg, varying_layout,
                                &state->key, req_local_mem, &res);
  
-@@ -291,6 +439,42 @@ panfrost_shader_get(struct pipe_screen *pscreen,
+       panfrost_disk_cache_store(screen->disk_cache, uncompiled, &state->key,
+@@ -291,6 +448,42 @@ panfrost_shader_get(struct pipe_screen *pscreen,
     panfrost_analyze_sysvals(state);
  }
  
@@ -8562,7 +8601,7 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  static void
  panfrost_build_vs_key(struct panfrost_context *ctx,
                        struct panfrost_vs_key *key,
-@@ -331,8 +515,32 @@ panfrost_build_fs_key(struct panfrost_context *ctx,
+@@ -331,8 +524,32 @@ panfrost_build_fs_key(struct panfrost_context *ctx,
           key->line_smooth = rast->line_smooth;
     }
  
@@ -8597,7 +8636,7 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  
     if (dev->arch <= 5) {
        u_foreach_bit(i, (nir->info.outputs_read >> FRAG_RESULT_DATA0)) {
-@@ -376,6 +584,8 @@ panfrost_new_variant_locked(struct panfrost_context *ctx,
+@@ -376,6 +593,8 @@ panfrost_new_variant_locked(struct panfrost_context *ctx,
     struct panfrost_device *dev = pan_device(ctx->base.screen);
     struct panfrost_compiled_shader *prog = panfrost_alloc_variant(uncompiled);
  
@@ -8606,7 +8645,7 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
     *prog = (struct panfrost_compiled_shader){
        .key = *key,
        .stream_output = uncompiled->stream_output,
-@@ -385,6 +595,7 @@ panfrost_new_variant_locked(struct panfrost_context *ctx,
+@@ -385,6 +604,7 @@ panfrost_new_variant_locked(struct panfrost_context *ctx,
                         &ctx->base.debug, prog, 0);
  
     prog->earlyzs = pan_earlyzs_analyze(&prog->info, dev->arch);
@@ -8614,7 +8653,7 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  
     return prog;
  }
-@@ -438,8 +649,19 @@ panfrost_update_shader_variant(struct panfrost_context *ctx,
+@@ -438,8 +658,19 @@ panfrost_update_shader_variant(struct panfrost_context *ctx,
        }
     }
  
@@ -8635,7 +8674,51 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  
     ctx->prog[type] = compiled;
  
-@@ -505,6 +727,51 @@ panfrost_create_shader_state(struct pipe_context *pctx,
+@@ -494,6 +725,43 @@ panfrost_default_shader_key(struct panfrost_uncompiled_shader *so)
+    return key;
+ }
+ 
++/* The NIR stays for variants made later, and most shaders never get a second
++ * one. As nir_shader it is some 0.4 MB, because every shader has memory slabs of
++ * its own for each size of instruction and the passes leave them nearly empty;
++ * serialized it is a few KB. PAN_NIR_PACK=0 keeps it as it was.
++ */
++static void
++rgds_pack_nir(struct panfrost_uncompiled_shader *so)
++{
++   static int on = -1;
++   if (on < 0) {
++      const char *env = getenv("PAN_NIR_PACK");
++      on = !(env && env[0] == '0');
++   }
++   nir_shader *nir = (nir_shader *)so->nir;
++   if (!on || so->nir_packed || nir->xfb_info || nir->printf_info_count)
++      return;
++
++   struct blob blob;
++   blob_init(&blob);
++   nir_serialize(&blob, nir, true);
++   void *data = blob.out_of_memory ? NULL : ralloc_memdup(so, blob.data, blob.size);
++   const size_t size = blob.size;
++   blob_finish(&blob);
++   if (!data)
++      return;
++
++   nir_shader *husk = nir_shader_create(so, nir->info.stage, nir->options);
++   husk->info = nir->info;
++   husk->info.name = NULL;
++   husk->info.label = NULL;
++   husk->info.spec = NULL;
++   so->nir = husk;
++   so->nir_packed = data;
++   so->nir_packed_size = size;
++   ralloc_free(nir);
++}
++
+ static void *
+ panfrost_create_shader_state(struct pipe_context *pctx,
+                              const struct pipe_shader_state *cso)
+@@ -505,6 +773,51 @@ panfrost_create_shader_state(struct pipe_context *pctx,
                          : cso->ir.nir;
  
     struct panfrost_uncompiled_shader *so = panfrost_alloc_shader(nir);
@@ -8687,7 +8770,7 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  
     /* The driver gets ownership of the nir_shader for graphics. The NIR is
      * ralloc'd. Free the NIR when we free the uncompiled shader.
-@@ -556,6 +823,30 @@ panfrost_create_shader_state(struct pipe_context *pctx,
+@@ -556,6 +869,30 @@ panfrost_create_shader_state(struct pipe_context *pctx,
     }
  
     struct panfrost_device *dev = pan_device(pctx->screen);
@@ -8718,7 +8801,7 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  
     if (nir->info.stage == MESA_SHADER_FRAGMENT &&
         nir->info.outputs_written & BITFIELD_BIT(FRAG_RESULT_COLOR)) {
-@@ -598,6 +889,16 @@ panfrost_create_shader_state(struct pipe_context *pctx,
+@@ -598,6 +935,16 @@ panfrost_create_shader_state(struct pipe_context *pctx,
           NIR_PASS(_, nir, panfrost_nir_lower_pls, pan_screen(pctx->screen));
     }
  
@@ -8735,7 +8818,7 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
     if (nir->info.stage == MESA_SHADER_VERTEX) {
        struct pan_varying_layout *varying_layout = &so->vs_varying_layout;
        pan_varying_collect_formats(varying_layout, nir, dev->arch);
-@@ -607,7 +908,6 @@ panfrost_create_shader_state(struct pipe_context *pctx,
+@@ -607,7 +954,6 @@ panfrost_create_shader_state(struct pipe_context *pctx,
     /* If this shader uses transform feedback, compile the transform
      * feedback program. This is a special shader variant.
      */
@@ -8743,7 +8826,27 @@ index 65a782c032884c84ad0eab2ba0f0c72b899c8853..ae08b5d16520ab566d48a30e4a6b38ff
  
     if (so->nir->xfb_info) {
        so->xfb = calloc(1, sizeof(struct panfrost_compiled_shader));
-@@ -652,6 +952,21 @@ panfrost_delete_shader_state(struct pipe_context *pctx, void *so)
+@@ -627,8 +973,10 @@ panfrost_create_shader_state(struct pipe_context *pctx,
+     * with the VS directly, so we need to delay the default variant compilation
+     * until link time
+     */
+-   if (nir->info.stage == MESA_SHADER_FRAGMENT && !nir->info.separate_shader)
++   if (nir->info.stage == MESA_SHADER_FRAGMENT && !nir->info.separate_shader) {
++      rgds_pack_nir(so);
+       return so;
++   }
+ 
+    /* Compile the program. We don't use vertex shader keys, so there will
+     * be no further vertex shader variants. We do have fragment shader
+@@ -642,6 +990,7 @@ panfrost_create_shader_state(struct pipe_context *pctx,
+     * default variant acts as a precompile.
+     */
+    panfrost_new_variant_locked(ctx, so, &key);
++   rgds_pack_nir(so);
+ 
+    return so;
+ }
+@@ -652,6 +1001,21 @@ panfrost_delete_shader_state(struct pipe_context *pctx, void *so)
     struct panfrost_uncompiled_shader *cso =
        (struct panfrost_uncompiled_shader *)so;
  

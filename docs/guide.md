@@ -2,7 +2,7 @@
 
 # 2wist user guide
 
-For version 0.1.1 · [Install](../README.md#install) · [Release notes](releases/v0.1.1.md)
+For version 0.1.2 · [Install](../README.md#install) · [Release notes](releases/v0.1.2.md)
 
 [First start](#first-start) · [Game list](#game-list) · [During a game](#during-a-game) · [Settings](#settings) · [Sticks and buttons](#sticks-and-buttons) · [Covers](#covers) · [Saves and backup](#saves-and-backup) · [Troubleshooting](#troubleshooting)
 
@@ -69,6 +69,7 @@ The dashboard on the lower screen shows:
 | **Cheats** | For games with a cheat file |
 | **EE cycle rate**, **EE cycle skip** | Can make a heavy game faster and can break it. Only for one game at a time |
 | **Fast-forward speed** | 1.5x, 2x, 3x or no limit |
+| **Memory use** | In System. Automatic, normal or saving. Saving uses about 45 MB less and may be a little slower. Automatic chooses saving on handhelds with 1 GB of memory and normal on the RG DS. Restart the game. Default: automatic |
 | **Screen off when idle** | Turns off only the light of the screens after 1 to 30 minutes without input. The game goes on. The first press only turns the light on. Default: 5 minutes |
 
 <p align="center"><a href="../assets/screenshots/v0.1.0/en/half.png"><img src="../assets/screenshots/v0.1.0/en/half.png" width="46%" alt="Half drawing in the settings"></a></p>

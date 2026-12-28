@@ -46,6 +46,8 @@ static const struct gopt gopts[] = {
     {"armsx2_widescreen_patches", "넓은 화면 패치", "Widescreen patches", "게임을 다시 켤 때 적용", "disabled", 0, {"disabled", "enabled"}, GOPT_SWITCH_KO, GOPT_SWITCH_EN},
     {"armsx2_fast_boot", "빠른 시작", "Fast boot", "게임을 다시 켤 때 적용", "enabled", 0, {"enabled", "disabled"}, {"켜짐", "꺼짐"}, {"On", "Off"}},
     {"armsx2_cheats", "치트", "Cheats", "치트 파일이 있는 게임만", "disabled", 0, {"disabled", "enabled"}, GOPT_SWITCH_KO, GOPT_SWITCH_EN},
+    {"twist_ram", "램 사용", "Memory use", "게임을 다시 켤 때 적용", "auto", 0,
+     {"auto", "normal", "save"}, {"자동", "보통", "절약"}, {"Automatic", "Normal", "Saving"}},
     {"twist_dpad", "십자키", "D-pad", "우스틱이 없는 기기는 오른쪽 스틱으로", "dpad", 0,
      {"dpad", "rstick", "swap"}, {"십자키", "오른쪽 스틱", "왼쪽 스틱과 교체"}, {"D-pad", "Right stick", "Swap with left stick"}},
     {"twist_abxy", "버튼으로 시점 조작", "Camera on buttons", "누른 채 X B Y A = 위 아래 왼쪽 오른쪽", "off", 0,
@@ -100,12 +102,12 @@ enum { GOPT_CATS = 4, CAT_COMMON = 0, CAT_GRAPHICS, CAT_CONTROLS, CAT_SYSTEM };
 static const char *const gopt_cats[GOPT_CATS] = {"공통", "그래픽", "조작", "시스템"}, *const gopt_cats_en[GOPT_CATS] = {"General", "Graphics", "Controls", "System"};
 static inline int gopt_cat(int i) {
     static const char *const graphics[] = {"armsx2_half_drawing", "armsx2_pixel_method", "armsx2_deinterlacing", "armsx2_blending_accuracy", "armsx2_texture_filtering", "armsx2_widescreen_patches"};
-    static const char *const sys[] = {"armsx2_ee_cycle_rate", "armsx2_ee_cycle_skip", "armsx2_fast_boot", "armsx2_cheats"};
+    static const char *const sys[] = {"armsx2_ee_cycle_rate", "armsx2_ee_cycle_skip", "armsx2_fast_boot", "armsx2_cheats", "twist_ram"};
     if (gopts[i].flags & GOPT_ADVANCED) return CAT_SYSTEM;
     const char *k = gopts[i].key;
     if (!strncmp(k, "twist_map_", 10) || !strcmp(k, "twist_dpad") || !strcmp(k, "twist_deadzone") || !strcmp(k, "twist_rsens") || !strcmp(k, "twist_abxy")) return CAT_CONTROLS;
     for (int n = 0; n < (int)(sizeof graphics / sizeof *graphics); n++) if (!strcmp(k, graphics[n])) return CAT_GRAPHICS;
-    for (int n = 0; n < 4; n++) if (!strcmp(k, sys[n])) return CAT_SYSTEM;
+    for (int n = 0; n < (int)(sizeof sys / sizeof *sys); n++) if (!strcmp(k, sys[n])) return CAT_SYSTEM;
     return CAT_COMMON;
 }
 

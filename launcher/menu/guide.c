@@ -433,6 +433,15 @@ static void screen_off(canvas *c,const struct guide *g) {
     arrow(c,320,280,off?g->text:g->muted);
     current(c,g);
 }
+static void memory(canvas *c,const struct guide *g) {
+    for(int i=0;i<2;i++) {                                               // measured in a 3D fight: 491 and 445 MB of the whole device (t59); automatic is one of the two
+        int y=238+72*i, on=g->index==i+1, any=!g->index; uint32_t col=on?g->accent:any?g->text:g->muted;
+        cap(ui_text(gopts[g->option].word[i+1]),F_LIST,18,47,y,LEFT,150,col);
+        for(int n=0;n<12;n++) tile(c,212+n*31,y-15,27,30,4,n<(i?9:10)?col:g->line);
+    }
+    cap(ui_text("게임을 다시 켤 때 적용"),F_INFO,16,320,349,CENTER,540,g->muted);
+    current(c,g);
+}
 static void device_preview(canvas *c,const struct guide *g) {
     switch(g->action) {
     case GUIDE_CAL:
@@ -709,6 +718,10 @@ void guide_draw(canvas *c, const struct guide *g) {
             "두 프레임 중 하나만 그려 움직임이 덜 부드러울 수 있습니다."};
         hint=ui_text(effects[g->index]);
     }
+    if (!strcmp(k,"twist_ram") && g->index>=0 && g->index<3) {
+        const char *effects[]={"램이 1GB인 기기는 절약, 더 많으면 보통","속도를 위해 램을 넉넉히 씀","램을 덜 쓰고 조금 느려질 수 있음"};
+        hint=ui_text(effects[g->index]);
+    }
     cap(g->section,F_LIST,16,32,70,LEFT,182,g->accent);
     if(g->action!=GUIDE_TITLES) cap(g->title,F_LIST,16,608,70,RIGHT,386,g->muted);
     cap(g->name,F_TITLE,33,31,113,LEFT,576,g->text);
@@ -735,6 +748,7 @@ void guide_draw(canvas *c, const struct guide *g) {
     else if (!strcmp(k,"armsx2_ee_cycle_skip")) cycles(c,g,0);
     else if (!strcmp(k,"armsx2_fast_boot")) launch_path(c,g,1);
     else if (!strcmp(k,"armsx2_cheats")) launch_path(c,g,0);
+    else if (!strcmp(k,"twist_ram")) memory(c,g);
     else if (!strcmp(k,"twist_dpad")) controls(c,g,0);
     else if (!strcmp(k,"twist_abxy")) controls(c,g,1);
     else current(c,g);

@@ -2694,7 +2694,7 @@ index c0f0a627539c3a27a5df8da2114e6b8fe14be5aa..84c1d798aa182bdb395e01b97a65713b
  	void Close();
  	void SetBlockSize(u32 bytes);
 diff --git a/pcsx2/CMakeLists.txt b/pcsx2/CMakeLists.txt
-index 8bae7266677dae1533d4b320eb978573c276fb53..af0149be7f043b592b15a8956d99a66d179754a1 100644
+index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795dbea0cd70 100644
 --- a/pcsx2/CMakeLists.txt
 +++ b/pcsx2/CMakeLists.txt
 @@ -17,6 +17,11 @@ if(ENABLE_RECOMPILER_TEST_HOOKS)
@@ -2873,7 +2873,23 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..af0149be7f043b592b15a8956d99a66d
  	GS/Renderers/HW/GSDepthFormatMove.h
  	GS/Renderers/HW/GSLineWalk.h
  	GS/Renderers/HW/GSPointPlace.h
-@@ -1101,6 +1138,7 @@ endif()
+@@ -828,6 +865,7 @@ if(USE_OPENGL)
+ 		GS/Renderers/OpenGL/GLContext.cpp
+ 		GS/Renderers/OpenGL/GLProgram.cpp
+ 		GS/Renderers/OpenGL/GLShaderCache.cpp
++		GS/Renderers/OpenGL/GLSLSlim.cpp
+ 		GS/Renderers/OpenGL/GLState.cpp
+ 		GS/Renderers/OpenGL/GLStreamBuffer.cpp
+ 		GS/Renderers/OpenGL/GSDeviceOGL.cpp
+@@ -838,6 +876,7 @@ if(USE_OPENGL)
+ 		GS/Renderers/OpenGL/GLContext.h
+ 		GS/Renderers/OpenGL/GLProgram.h
+ 		GS/Renderers/OpenGL/GLShaderCache.h
++		GS/Renderers/OpenGL/GLSLSlim.h
+ 		GS/Renderers/OpenGL/GLState.h
+ 		GS/Renderers/OpenGL/GLStreamBuffer.h
+ 		GS/Renderers/OpenGL/GSDeviceOGL.h
+@@ -1101,6 +1140,7 @@ endif()
  set(pcsx2IPUSources
  	IPU/IPU.cpp
  	IPU/IPU_Fifo.cpp
@@ -2881,7 +2897,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..af0149be7f043b592b15a8956d99a66d
  	IPU/IPUdma.cpp
  )
  
-@@ -1114,6 +1152,7 @@ set(pcsx2IPUSourcesUnshared
+@@ -1114,6 +1154,7 @@ set(pcsx2IPUSourcesUnshared
  set(pcsx2IPUHeaders
  	IPU/IPU.h
  	IPU/IPU_Fifo.h
@@ -2889,7 +2905,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..af0149be7f043b592b15a8956d99a66d
  	IPU/IPU_MultiISA.h
  	IPU/IPUdma.h
  	IPU/mpeg2_vlc.h
-@@ -1514,9 +1553,13 @@ set(pcsx2arm64Sources
+@@ -1514,9 +1555,13 @@ set(pcsx2arm64Sources
  	arm64/iMMI-arm64.cpp
  	arm64/Vif_Dynarec.cpp
  	arm64/Vif_UnpackNEON.cpp
@@ -2903,7 +2919,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..af0149be7f043b592b15a8956d99a66d
  	arm64/vuaot/VuAotBackground.cpp
  	arm64/vuaot/VuAotDecode.cpp
  	arm64/vuaot/VuAotGraph.cpp
-@@ -1532,6 +1575,7 @@ set(pcsx2arm64Sources
+@@ -1532,6 +1577,7 @@ set(pcsx2arm64Sources
  set(pcsx2arm64Headers
  	arm64/AsmHelpers.h
  	arm64/BlockLut-arm64.h
@@ -2911,7 +2927,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..af0149be7f043b592b15a8956d99a66d
  	arm64/FPU-divunit-arm64.h
  	arm64/iCore-arm64.h
  	arm64/iR3000A-arm64.h
-@@ -1551,6 +1595,12 @@ set(pcsx2arm64Headers
+@@ -1551,6 +1597,12 @@ set(pcsx2arm64Headers
  	arm64/microVU_Misc-arm64.h
  	arm64/VuFmacFlags-arm64.h
  	arm64/microVU_JumpTable-arm64.h
@@ -3191,7 +3207,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  	Freeze(hsyncCounter);
  	Freeze(vsyncCounter);
 diff --git a/pcsx2/Counters.h b/pcsx2/Counters.h
-index c1622858f1e2e48f73aec80bf0b4a10b2103caa8..18e501b0aa3256a5737213d3aec150284d74ce52 100644
+index c1622858f1e2e48f73aec80bf0b4a10b2103caa8..fc0480c2b5835d1ac544badee0506d529dc26be9 100644
 --- a/pcsx2/Counters.h
 +++ b/pcsx2/Counters.h
 @@ -120,6 +120,24 @@ extern SyncCounter vsyncCounter;
@@ -11337,7 +11353,7 @@ index 0000000000000000000000000000000000000000..4623a8a9659d40e9c8eafe3e9625ff93
 +};
 diff --git a/pcsx2/GS/Renderers/Common/GSPictureSkip.h b/pcsx2/GS/Renderers/Common/GSPictureSkip.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..85f7842afd345615f7ad53875cb478b034cc94ad
+index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce15d9cc023
 --- /dev/null
 +++ b/pcsx2/GS/Renderers/Common/GSPictureSkip.h
 @@ -0,0 +1,595 @@
@@ -20912,10 +20928,78 @@ index 0981d06a149470ed6374410f8c33b8bd2be22414..46a0c183f72c1c4e31a80017001e60be
  	// Frame pacing: when enabled, PublishFrame blocks the GS thread until
  	// retro_run consumes the frame - the frontend's retro_run cadence becomes
 diff --git a/pcsx2/GS/Renderers/OpenGL/GLProgram.cpp b/pcsx2/GS/Renderers/OpenGL/GLProgram.cpp
-index e4df271ab40d65a1d4de4ce2b20df5c33bf7cc53..84108716949437bf82f9cd89e2fa59db1385478e 100644
+index e4df271ab40d65a1d4de4ce2b20df5c33bf7cc53..20faea82d87aedf14f0bc97617a084de49268cbe 100644
 --- a/pcsx2/GS/Renderers/OpenGL/GLProgram.cpp
 +++ b/pcsx2/GS/Renderers/OpenGL/GLProgram.cpp
-@@ -255,6 +255,11 @@ bool GLProgram::Link()
+@@ -12,6 +12,7 @@
+ #include "fmt/format.h"
+ 
+ #include <array>
++#include <utility>
+ #include <fstream>
+ 
+ static u32 s_last_program_id = 0;
+@@ -27,6 +28,7 @@ GLProgram::GLProgram(GLProgram&& prog)
+ 	prog.m_vertex_shader_id = 0;
+ 	m_fragment_shader_id = prog.m_fragment_shader_id;
+ 	prog.m_fragment_shader_id = 0;
++	m_borrowed_shader_id = std::exchange(prog.m_borrowed_shader_id, 0);
+ 	m_uniform_locations = std::move(prog.m_uniform_locations);
+ }
+ 
+@@ -115,6 +117,18 @@ bool GLProgram::Compile(const std::string_view vertex_shader, const std::string_
+ 	return true;
+ }
+ 
++bool GLProgram::Compile(GLuint vertex_shader_id, const std::string_view fragment_shader)
++{
++	m_fragment_shader_id = CompileShader(GL_FRAGMENT_SHADER, fragment_shader);
++	if (m_fragment_shader_id == 0)
++		return false;
++	m_program_id = glCreateProgram();
++	glAttachShader(m_program_id, vertex_shader_id);
++	m_borrowed_shader_id = vertex_shader_id;
++	glAttachShader(m_program_id, m_fragment_shader_id);
++	return true;
++}
++
+ bool GLProgram::CompileCompute(const std::string_view glsl)
+ {
+ 	GLuint id = CompileShader(GL_COMPUTE_SHADER, glsl);
+@@ -123,6 +137,7 @@ bool GLProgram::CompileCompute(const std::string_view glsl)
+ 
+ 	m_program_id = glCreateProgram();
+ 	glAttachShader(m_program_id, id);
++	m_fragment_shader_id = id; // the link detaches and deletes it
+ 	return true;
+ }
+ 
+@@ -216,12 +231,18 @@ bool GLProgram::Link()
+ {
+ 	glLinkProgram(m_program_id);
+ 
+-	if (m_vertex_shader_id != 0)
+-		glDeleteShader(m_vertex_shader_id);
+-	m_vertex_shader_id = 0;
+-	if (m_fragment_shader_id != 0)
+-		glDeleteShader(m_fragment_shader_id);
+-	m_fragment_shader_id = 0;
++	// Detached too: a deleted shader lives on, with its source and compiled form, for as long as it is
++	// attached, and a linked program has no more use for either.
++	for (GLuint* id : {&m_vertex_shader_id, &m_fragment_shader_id})
++	{
++		if (*id == 0)
++			continue;
++		glDetachShader(m_program_id, *id);
++		glDeleteShader(*id);
++		*id = 0;
++	}
++	if (m_borrowed_shader_id != 0)
++		glDetachShader(m_program_id, std::exchange(m_borrowed_shader_id, 0));
+ 
+ 	GLint status = GL_FALSE;
+ 	glGetProgramiv(m_program_id, GL_LINK_STATUS, &status);
+@@ -255,6 +276,11 @@ bool GLProgram::Link()
  	return true;
  }
  
@@ -20927,11 +21011,29 @@ index e4df271ab40d65a1d4de4ce2b20df5c33bf7cc53..84108716949437bf82f9cd89e2fa59db
  void GLProgram::Bind() const
  {
  	if (s_last_program_id == m_program_id)
+@@ -519,6 +545,7 @@ GLProgram& GLProgram::operator=(GLProgram&& prog)
+ 	prog.m_vertex_shader_id = 0;
+ 	m_fragment_shader_id = prog.m_fragment_shader_id;
+ 	prog.m_fragment_shader_id = 0;
++	m_borrowed_shader_id = std::exchange(prog.m_borrowed_shader_id, 0);
+ 	m_uniform_locations = std::move(prog.m_uniform_locations);
+ 	return *this;
+ }
 diff --git a/pcsx2/GS/Renderers/OpenGL/GLProgram.h b/pcsx2/GS/Renderers/OpenGL/GLProgram.h
-index b50800ec1c799107313d18ad6f5d2efc22245099..98c49d97b6f2ca7d32eef83427df22651de47fe2 100644
+index b50800ec1c799107313d18ad6f5d2efc22245099..63f84af958735b55a6e02803722bb87a64978ede 100644
 --- a/pcsx2/GS/Renderers/OpenGL/GLProgram.h
 +++ b/pcsx2/GS/Renderers/OpenGL/GLProgram.h
-@@ -41,6 +41,7 @@ public:
+@@ -25,6 +25,9 @@ public:
+ 
+ 	bool Compile(const std::string_view vertex_shader, const std::string_view fragment_shader);
+ 
++	/// The same with a vertex shader object that stays the caller's: it is attached for the link only.
++	bool Compile(GLuint vertex_shader_id, const std::string_view fragment_shader);
++
+ 	bool CompileCompute(const std::string_view glsl);
+ 
+ 	bool CreateFromBinary(const void* data, u32 data_length, u32 data_format);
+@@ -41,6 +44,7 @@ public:
  	bool Link();
  
  	void Bind() const;
@@ -20939,7 +21041,7 @@ index b50800ec1c799107313d18ad6f5d2efc22245099..98c49d97b6f2ca7d32eef83427df2265
  
  	void Destroy();
  
-@@ -82,6 +83,9 @@ public:
+@@ -82,10 +86,14 @@ public:
  	__fi bool operator==(const GLProgram& rhs) const { return m_program_id == rhs.m_program_id; }
  	__fi bool operator!=(const GLProgram& rhs) const { return m_program_id != rhs.m_program_id; }
  
@@ -20949,6 +21051,934 @@ index b50800ec1c799107313d18ad6f5d2efc22245099..98c49d97b6f2ca7d32eef83427df2265
  private:
  	GLuint m_program_id = 0;
  	GLuint m_vertex_shader_id = 0;
+ 	GLuint m_fragment_shader_id = 0;
++	GLuint m_borrowed_shader_id = 0;
+ 
+ 	std::vector<GLint> m_uniform_locations;
+ };
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLSLSlim.cpp b/pcsx2/GS/Renderers/OpenGL/GLSLSlim.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..3a5cca582497930588e06597e47117ed7ed1b65a
+--- /dev/null
++++ b/pcsx2/GS/Renderers/OpenGL/GLSLSlim.cpp
+@@ -0,0 +1,732 @@
++// SPDX-FileCopyrightText: 2026 2wist
++// SPDX-License-Identifier: GPL-3.0+
++
++#include "GS/Renderers/OpenGL/GLSLSlim.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdlib>
++#include <optional>
++#include <unordered_map>
++#include <unordered_set>
++#include <vector>
++
++namespace
++{
++	struct Token
++	{
++		enum Kind : uint8_t
++		{
++			Space,
++			NewLine,
++			Name,
++			Number,
++			Mark,
++		};
++		std::string_view text;
++		Kind kind;
++	};
++	using Tokens = std::vector<Token>;
++
++	struct Macro
++	{
++		Tokens body;
++		std::vector<std::string_view> params;
++		bool function = false;
++	};
++
++	bool IsNameStart(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
++	bool IsDigit(char c) { return c >= '0' && c <= '9'; }
++
++	class Slimmer
++	{
++	public:
++		explicit Slimmer(std::string_view source)
++			: m_source(source)
++		{
++		}
++
++		std::string Run()
++		{
++			Preprocess();
++			return m_failed ? std::string() : LeaveOutUnused();
++		}
++
++	private:
++		struct Branch
++		{
++			bool parent; ///< the text around the whole #if is in use
++			bool taken; ///< one of its branches was in use already
++			bool live;
++			bool had_else;
++		};
++
++		std::string_view m_source;
++		std::string m_joined;
++		std::unordered_map<std::string_view, Macro> m_macros;
++		std::vector<std::string_view> m_active; ///< macros being expanded, which do not expand again
++		std::string m_head; ///< #version and #extension
++		std::string m_out;
++		bool m_failed = false;
++
++		void Split(std::string_view s, Tokens& out)
++		{
++			size_t i = 0;
++			while (i < s.size())
++			{
++				const size_t start = i;
++				const char c = s[i];
++				Token::Kind kind = Token::Mark;
++				if (c == '\n')
++				{
++					i++;
++					kind = Token::NewLine;
++				}
++				else if (c == ' ' || c == '\t' || c == '\r')
++				{
++					while (i < s.size() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r'))
++						i++;
++					kind = Token::Space;
++				}
++				else if (c == '/' && i + 1 < s.size() && s[i + 1] == '/')
++				{
++					while (i < s.size() && s[i] != '\n')
++						i++;
++					kind = Token::Space;
++				}
++				else if (c == '/' && i + 1 < s.size() && s[i + 1] == '*')
++				{
++					const size_t end = s.find("*/", i + 2);
++					if (end == std::string_view::npos)
++					{
++						m_failed = true;
++						return;
++					}
++					i = end + 2;
++					kind = Token::Space;
++				}
++				else if (IsNameStart(c))
++				{
++					while (i < s.size() && (IsNameStart(s[i]) || IsDigit(s[i])))
++						i++;
++					kind = Token::Name;
++				}
++				else if (IsDigit(c) || (c == '.' && i + 1 < s.size() && IsDigit(s[i + 1])))
++				{
++					while (i < s.size() && (IsNameStart(s[i]) || IsDigit(s[i]) || s[i] == '.' ||
++											   ((s[i] == '+' || s[i] == '-') && (s[i - 1] == 'e' || s[i - 1] == 'E') &&
++												   !(s[start] == '0' && start + 1 < s.size() && (s[start + 1] == 'x' || s[start + 1] == 'X')))))
++						i++;
++					kind = Token::Number;
++				}
++				else
++				{
++					i++;
++				}
++				out.push_back({s.substr(start, i - start), kind});
++			}
++		}
++
++		static void Trim(Tokens& t)
++		{
++			while (!t.empty() && t.back().kind <= Token::NewLine)
++				t.pop_back();
++			size_t n = 0;
++			while (n < t.size() && t[n].kind <= Token::NewLine)
++				n++;
++			t.erase(t.begin(), t.begin() + n);
++		}
++
++		void Expand(const Tokens& in, Tokens& out)
++		{
++			static constexpr Token space = {" ", Token::Space};
++			for (size_t i = 0; i < in.size() && !m_failed; i++)
++			{
++				const Token& t = in[i];
++				const auto it = (t.kind == Token::Name) ? m_macros.find(t.text) : m_macros.end();
++				if (it == m_macros.end())
++				{
++					// These depend on the place or the driver.
++					if (t.text == "__LINE__" || t.text == "__FILE__" || t.text == "__VERSION__")
++						m_failed = true;
++					out.push_back(t);
++					continue;
++				}
++				if (std::find(m_active.begin(), m_active.end(), t.text) != m_active.end())
++				{
++					m_failed = true; // refers to itself
++					return;
++				}
++
++				const Macro& macro = it->second;
++				size_t next = i + 1;
++				while (next < in.size() && in[next].kind <= Token::NewLine)
++					next++;
++				const bool open = next < in.size() && in[next].text == "(";
++				Tokens body;
++				if (macro.function)
++				{
++					if (!open)
++					{
++						m_failed = true;
++						return;
++					}
++					std::vector<Tokens> args(1);
++					int depth = 1;
++					size_t k = next + 1;
++					for (; k < in.size(); k++)
++					{
++						if (in[k].text == "(")
++							depth++;
++						else if (in[k].text == ")" && --depth == 0)
++							break;
++						if (in[k].text == "," && depth == 1)
++							args.emplace_back();
++						else
++							args.back().push_back(in[k].kind == Token::NewLine ? space : in[k]);
++					}
++					if (depth != 0 || args.size() != std::max<size_t>(macro.params.size(), 1))
++					{
++						m_failed = true;
++						return;
++					}
++					std::vector<Tokens> values(args.size());
++					for (size_t a = 0; a < args.size(); a++)
++					{
++						Trim(args[a]);
++						Expand(args[a], values[a]);
++					}
++					for (const Token& b : macro.body)
++					{
++						const auto p = std::find(macro.params.begin(), macro.params.end(), b.text);
++						if (p == macro.params.end())
++						{
++							body.push_back(b);
++							continue;
++						}
++						// An argument is expanded already. A macro name left in it is one that must stay.
++						const Tokens& value = values[p - macro.params.begin()];
++						body.push_back(space);
++						body.insert(body.end(), value.begin(), value.end());
++						body.push_back(space);
++					}
++					i = k;
++				}
++				else
++				{
++					body = macro.body;
++				}
++
++				m_active.push_back(it->first);
++				out.push_back(space);
++				Expand(body, out);
++				out.push_back(space);
++				m_active.pop_back();
++
++				// "#define F G" with G a macro that takes the parentheses after F.
++				if (!macro.function && open && !body.empty() && body.back().kind == Token::Name)
++				{
++					const auto last = m_macros.find(body.back().text);
++					if (last != m_macros.end() && last->second.function)
++						m_failed = true;
++				}
++			}
++		}
++
++		// #if expressions: the values are 32-bit integers.
++		const Tokens* m_expr = nullptr;
++		size_t m_pos = 0;
++
++		std::string_view Peek() const { return m_pos < m_expr->size() ? (*m_expr)[m_pos].text : std::string_view(); }
++		std::string_view PeekTwo() const
++		{
++			// Marks are single characters: two of them make "&&", "==" and so on when nothing is between them.
++			if (m_pos + 1 >= m_expr->size())
++				return {};
++			const Token &a = (*m_expr)[m_pos], &b = (*m_expr)[m_pos + 1];
++			if (a.kind != Token::Mark || b.kind != Token::Mark || a.text.data() + 1 != b.text.data())
++				return {};
++			return std::string_view(a.text.data(), 2);
++		}
++
++		int64_t Unary()
++		{
++			const std::string_view t = Peek();
++			if (t.empty())
++			{
++				m_failed = true;
++				return 0;
++			}
++			const Token& token = (*m_expr)[m_pos++];
++			if (t == "!")
++				return !Unary();
++			if (t == "-")
++				return -Unary();
++			if (t == "+")
++				return Unary();
++			if (t == "~")
++				return ~Unary();
++			if (t == "(")
++			{
++				const int64_t v = Binary(0);
++				if (Peek() != ")")
++					m_failed = true;
++				m_pos++;
++				return v;
++			}
++			if (token.kind != Token::Number)
++			{
++				m_failed = true; // a name nobody defined: the driver decides
++				return 0;
++			}
++			const std::string number(t);
++			char* end = nullptr;
++			const int64_t v = static_cast<int64_t>(std::strtoull(number.c_str(), &end, 0));
++			if (*end != 0 || v > INT32_MAX)
++				m_failed = true;
++			return v;
++		}
++
++		int64_t Binary(int level)
++		{
++			static constexpr struct
++			{
++				const char* text;
++				int level;
++			} two[] = {{"||", 1}, {"&&", 2}, {"==", 6}, {"!=", 6}, {"<=", 7}, {">=", 7}, {"<<", 8}, {">>", 8}},
++			  one[] = {{"|", 3}, {"^", 4}, {"&", 5}, {"<", 7}, {">", 7}, {"+", 9}, {"-", 9}, {"*", 10}, {"/", 10}, {"%", 10}};
++			int64_t left = Unary();
++			while (!m_failed && m_pos < m_expr->size())
++			{
++				const char* op = nullptr;
++				int op_level = 0;
++				size_t length = 0;
++				const std::string_view b = PeekTwo(), a = Peek();
++				for (const auto& o : two)
++				{
++					if (b == o.text)
++						op = o.text, op_level = o.level, length = 2;
++				}
++				if (!op)
++				{
++					for (const auto& o : one)
++					{
++						if (a == o.text)
++							op = o.text, op_level = o.level, length = 1;
++					}
++				}
++				if (!op)
++				{
++					if (a != ")")
++						m_failed = true;
++					return left;
++				}
++				if (op_level <= level)
++					return left;
++				m_pos += length;
++				const int64_t right = Binary(op_level);
++				switch (op[0])
++				{
++					case '|': left = (length == 2) ? (left || right) : (left | right); break;
++					case '&': left = (length == 2) ? (left && right) : (left & right); break;
++					case '^': left ^= right; break;
++					case '=': left = left == right; break;
++					case '!': left = left != right; break;
++					case '<':
++						if (op[1] == '<')
++							m_failed |= right < 0 || right > 31, left = m_failed ? 0 : left << right;
++						else
++							left = (length == 2) ? left <= right : left < right;
++						break;
++					case '>':
++						if (op[1] == '>')
++							m_failed |= right < 0 || right > 31, left = m_failed ? 0 : left >> right;
++						else
++							left = (length == 2) ? left >= right : left > right;
++						break;
++					case '+': left += right; break;
++					case '-': left -= right; break;
++					case '*': left *= right; break;
++					default:
++						if (right == 0)
++							m_failed = true;
++						else
++							left = (op[0] == '/') ? left / right : left % right;
++						break;
++				}
++				if (left > INT32_MAX || left < INT32_MIN)
++					m_failed = true;
++			}
++			return left;
++		}
++
++		bool Defined(std::string_view name)
++		{
++			if (m_macros.contains(name))
++				return true;
++			// The first line says which language this is, and only GLSL ES defines GL_ES.
++			if (name == "GL_ES" && m_head.starts_with("#version "))
++				return m_head.substr(0, m_head.find('\n')).find(" es") != std::string::npos;
++			// The driver's own: the extensions' names, __VERSION__.
++			if (name.starts_with("GL_") || name.starts_with("__"))
++				m_failed = true;
++			return false;
++		}
++
++		bool Evaluate(const Tokens& in)
++		{
++			Tokens ready, flat;
++			static constexpr Token yes = {"1", Token::Number}, no = {"0", Token::Number};
++			for (size_t i = 0; i < in.size(); i++)
++			{
++				if (in[i].text != "defined")
++				{
++					ready.push_back(in[i]);
++					continue;
++				}
++				size_t k = i + 1;
++				const auto skip = [&] {
++					while (k < in.size() && in[k].kind <= Token::NewLine)
++						k++;
++				};
++				skip();
++				const bool open = k < in.size() && in[k].text == "(";
++				if (open)
++				{
++					k++;
++					skip();
++				}
++				if (k >= in.size() || in[k].kind != Token::Name)
++				{
++					m_failed = true;
++					return false;
++				}
++				ready.push_back(Defined(in[k].text) ? yes : no);
++				if (open)
++				{
++					k++;
++					skip();
++					if (k >= in.size() || in[k].text != ")")
++						m_failed = true;
++				}
++				i = k;
++			}
++			Expand(ready, flat);
++			std::erase_if(flat, [](const Token& t) { return t.kind <= Token::NewLine; });
++			m_expr = &flat;
++			m_pos = 0;
++			const bool value = !m_failed && Binary(0) != 0;
++			if (m_pos != flat.size())
++				m_failed = true;
++			return value;
++		}
++
++		void Directive(std::string_view line, std::vector<Branch>& branches)
++		{
++			const bool live = branches.empty() || branches.back().live;
++			if (!live)
++			{
++				// Left out: only the #if lines count, and of those only the first word.
++				const size_t word = line.find_first_not_of(" \t", 1);
++				const std::string_view rest = (word == std::string_view::npos) ? std::string_view() : line.substr(word);
++				if (!rest.starts_with("if") && !rest.starts_with("el") && !rest.starts_with("endif"))
++					return;
++			}
++			Tokens t;
++			Split(line.substr(1), t);
++			Trim(t);
++			if (t.empty() || m_failed)
++				return;
++			const std::string_view what = t[0].text;
++			t.erase(t.begin());
++			if (what == "if" || what == "ifdef" || what == "ifndef")
++			{
++				Trim(t);
++				bool value = false;
++				if (live)
++				{
++					if (what == "if")
++						value = Evaluate(t);
++					else if (t.size() != 1 || t[0].kind != Token::Name)
++						m_failed = true;
++					else
++						value = Defined(t[0].text) == (what == "ifdef");
++				}
++				branches.push_back({live, value, live && value, false});
++			}
++			else if (what == "elif" || what == "else")
++			{
++				if (branches.empty() || branches.back().had_else)
++				{
++					m_failed = true;
++					return;
++				}
++				Branch& b = branches.back();
++				b.live = false;
++				b.had_else = what == "else";
++				if (b.parent && !b.taken)
++				{
++					b.live = b.taken = b.had_else || Evaluate(t);
++				}
++			}
++			else if (what == "endif")
++			{
++				if (branches.empty())
++					m_failed = true;
++				else
++					branches.pop_back();
++			}
++			else if (!live)
++			{
++				return;
++			}
++			else if (what == "define")
++			{
++				Trim(t);
++				if (t.empty() || t[0].kind != Token::Name)
++				{
++					m_failed = true;
++					return;
++				}
++				Macro macro;
++				const std::string_view name = t[0].text;
++				size_t i = 1;
++				if (i < t.size() && t[i].text == "(")
++				{
++					macro.function = true;
++					for (i++; i < t.size() && t[i].text != ")"; i++)
++					{
++						if (t[i].kind == Token::Name)
++							macro.params.push_back(t[i].text);
++						else if (t[i].kind != Token::Space && t[i].text != ",")
++							m_failed = true;
++					}
++					i++;
++				}
++				if (i < t.size())
++					macro.body.assign(t.begin() + i, t.end());
++				Trim(macro.body);
++				for (const Token& b : macro.body)
++					m_failed |= b.text == "#";
++				m_macros.insert_or_assign(name, std::move(macro));
++			}
++			else if (what == "undef")
++			{
++				Trim(t);
++				if (t.size() == 1)
++					m_macros.erase(t[0].text);
++				else
++					m_failed = true;
++			}
++			else if (what == "version" || what == "extension")
++			{
++				m_head += line;
++				m_head += '\n';
++			}
++			else
++			{
++				m_failed = true; // #error, #pragma, #line
++			}
++		}
++
++		void Text(std::string_view text)
++		{
++			Tokens in, out;
++			Split(text, in);
++			Expand(in, out);
++			for (const Token& t : out)
++			{
++				if (t.kind <= Token::NewLine)
++				{
++					if (!m_out.empty() && m_out.back() != ' ' && m_out.back() != '\n')
++						m_out += (t.kind == Token::NewLine) ? '\n' : ' ';
++				}
++				else
++				{
++					m_out += t.text;
++				}
++			}
++		}
++
++		void Preprocess()
++		{
++			// A backslash at the end of a line joins the next one to it.
++			if (m_source.find("\\\n") != std::string_view::npos || m_source.find("\\\r\n") != std::string_view::npos)
++			{
++				m_joined.reserve(m_source.size());
++				for (size_t k = 0; k < m_source.size(); k++)
++				{
++					if (m_source[k] == '\\' && m_source.substr(k + 1).starts_with("\n"))
++						k++;
++					else if (m_source[k] == '\\' && m_source.substr(k + 1).starts_with("\r\n"))
++						k += 2;
++					else
++						m_joined += m_source[k];
++				}
++				m_source = m_joined;
++			}
++			std::vector<Branch> branches;
++			size_t text = 0, i = 0;
++			bool comment = false;
++			while (i < m_source.size() && !m_failed)
++			{
++				size_t end = m_source.find('\n', i);
++				if (end == std::string_view::npos)
++					end = m_source.size();
++				const std::string_view line = m_source.substr(i, end - i);
++				const size_t first = line.find_first_not_of(" \t\r");
++				const bool directive = !comment && first != std::string_view::npos && line[first] == '#';
++				if (directive)
++				{
++					if (text < i && (branches.empty() || branches.back().live))
++						Text(m_source.substr(text, i - text));
++					Directive(line.substr(first), branches);
++					text = std::min(end + 1, m_source.size());
++				}
++				else if (comment || line.find('/') != std::string_view::npos)
++				{
++					for (size_t k = 0; k + 1 < line.size(); k++)
++					{
++						if (comment)
++						{
++							if (line[k] == '*' && line[k + 1] == '/')
++								comment = false, k++;
++						}
++						else if (line[k] == '/' && line[k + 1] == '/')
++							break;
++						else if (line[k] == '/' && line[k + 1] == '*')
++							comment = true, k++;
++					}
++				}
++				i = end + 1;
++			}
++			if (text < m_source.size() && (branches.empty() || branches.back().live) && !m_failed)
++				Text(m_source.substr(text));
++			if (!branches.empty() || comment)
++				m_failed = true;
++		}
++
++		std::string LeaveOutUnused()
++		{
++			struct Item
++			{
++				size_t begin, end;
++				std::string_view function; ///< empty: anything else, which stays
++				std::vector<std::string_view> names;
++				bool live;
++			};
++			Tokens t;
++			Split(m_out, t);
++			std::vector<Item> items;
++			Item item = {0, 0, {}, {}, true};
++			int braces = 0, parens = 0;
++			std::string_view before, called; // the last mark or name, and the name before the first parenthesis
++			bool assigned = false, block = false;
++			for (const Token& k : t)
++			{
++				const size_t at = static_cast<size_t>(k.text.data() - m_out.data());
++				if (k.kind <= Token::NewLine)
++					continue;
++				if (k.kind == Token::Name)
++					item.names.push_back(k.text);
++				bool ends = false;
++				if (k.text == "(")
++				{
++					if (parens++ == 0 && braces == 0 && called.empty())
++						called = before;
++				}
++				else if (k.text == ")")
++				{
++					parens--;
++				}
++				else if (k.text == "=" && braces == 0)
++				{
++					assigned = true;
++				}
++				else if (k.text == "{")
++				{
++					if (braces++ == 0)
++						block = before == ")" && !assigned && called != "layout" && !called.empty();
++				}
++				else if (k.text == "}")
++				{
++					ends = --braces == 0 && block;
++				}
++				else if (k.text == ";")
++				{
++					ends = braces == 0;
++				}
++				if (braces < 0 || parens < 0)
++					return {};
++				before = k.text;
++				if (ends)
++				{
++					item.end = at + k.text.size();
++					if (block)
++					{
++						item.function = called;
++						item.live = false;
++					}
++					items.push_back(std::move(item));
++					item = {items.back().end, 0, {}, {}, true};
++					before = called = {};
++					assigned = block = false;
++				}
++			}
++			if (braces != 0 || parens != 0 || !item.names.empty())
++				return {};
++
++			std::unordered_map<std::string_view, std::vector<size_t>> functions;
++			for (size_t i = 0; i < items.size(); i++)
++			{
++				if (!items[i].function.empty())
++					functions[items[i].function].push_back(i);
++			}
++			const auto entry = functions.find("main");
++			if (entry == functions.end())
++				return {};
++			std::vector<size_t> todo;
++			for (size_t i = 0; i < items.size(); i++)
++			{
++				if (items[i].live)
++					todo.push_back(i);
++			}
++			const auto reach = [&](const std::vector<size_t>& all) {
++				for (const size_t i : all)
++				{
++					if (!items[i].live)
++					{
++						items[i].live = true;
++						todo.push_back(i);
++					}
++				}
++			};
++			reach(entry->second);
++			while (!todo.empty())
++			{
++				const size_t i = todo.back();
++				todo.pop_back();
++				for (const std::string_view name : items[i].names)
++				{
++					if (const auto f = functions.find(name); f != functions.end())
++						reach(f->second);
++				}
++			}
++
++			std::string result = std::move(m_head);
++			result.reserve(result.size() + m_out.size());
++			for (const Item& i : items)
++			{
++				if (i.live)
++					result.append(m_out, i.begin, i.end - i.begin);
++			}
++			result += '\n';
++			return result;
++		}
++	};
++} // namespace
++
++std::string GLSLSlim::Slim(std::string_view source)
++{
++	return Slimmer(source).Run();
++}
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLSLSlim.h b/pcsx2/GS/Renderers/OpenGL/GLSLSlim.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..f65334ef8d1c61cd3db8b700e3dc3440537253f8
+--- /dev/null
++++ b/pcsx2/GS/Renderers/OpenGL/GLSLSlim.h
+@@ -0,0 +1,17 @@
++// SPDX-FileCopyrightText: 2026 2wist
++// SPDX-License-Identifier: GPL-3.0+
++
++#pragma once
++
++#include <string>
++#include <string_view>
++
++/// The renderer's shaders are one text of 50 KB with a switch for every effect, and a program uses some twentieth of
++/// it. The driver reads, checks and optimises the whole text for every program: 8 of its 20 ms on a Cortex-A55.
++/// Slim() evaluates the preprocessor and leaves out functions main() never reaches. What the program does, and the
++/// machine code made of it, stay the same. Anything it does not know for certain makes it return an empty string,
++/// and the caller then uses the text as it is.
++namespace GLSLSlim
++{
++	std::string Slim(std::string_view source);
++}
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLShaderCache.cpp b/pcsx2/GS/Renderers/OpenGL/GLShaderCache.cpp
+index f3761d6c8a41318a54ba55e38b9426660166cb51..164ff679ae7b9ae20f20b006bc5bc9a0cf047c21 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GLShaderCache.cpp
++++ b/pcsx2/GS/Renderers/OpenGL/GLShaderCache.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: GPL-3.0+
+ 
+ #include "GS/Renderers/OpenGL/GLShaderCache.h"
++#include "GS/Renderers/OpenGL/GLSLSlim.h"
+ #include "GS/GS.h"
+ #include "GS/GSShaderCompileIndicator.h"
+ 
+@@ -14,6 +15,8 @@
+ 
+ #include "fmt/format.h"
+ 
++#include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <utility>
+ 
+@@ -86,6 +89,7 @@ bool GLShaderCache::Open(bool is_gles)
+ 
+ void GLShaderCache::Close()
+ {
++	DropVertexShaders();
+ 	m_writer.Stop(GSCacheFile::Clock::now() + GSCacheFile::PackWriter::CLOSE_DEADLINE);
+ 	m_game_pack.reset();
+ 	m_device_pack.reset();
+@@ -203,7 +207,7 @@ bool GLShaderCache::GetProgram(GLProgram* out_program, const std::string_view ve
+ 
+ void GLShaderCache::AddProgram(const CacheKey& key, GLProgram& prog)
+ {
+-	GSCacheFile::Pack* pack = m_game_pack ? m_game_pack.get() : m_device_pack.get();
++	GSCacheFile::Pack* pack = (m_game_pack && !m_shared) ? m_game_pack.get() : m_device_pack.get();
+ 	if (!pack)
+ 		return;
+ 
+@@ -215,14 +219,67 @@ void GLShaderCache::AddProgram(const CacheKey& key, GLProgram& prog)
+ 	pack->Put(PROGRAM_TYPE, key.data(), KEY_SIZE, prog_data.data(), prog_data.size(), prog_format, false);
+ }
+ 
++// The text without what the program does not use, or an empty string to compile it as it is. The caches'
++// keys stay those of the whole text. ARMSX2_SHADER_SLIM=0 turns it off.
++static std::string SlimSource(const std::string_view source)
++{
++	static const bool s_on = [] {
++		const char* v = std::getenv("ARMSX2_SHADER_SLIM");
++		return !v || v[0] != '0';
++	}();
++	return s_on ? GLSLSlim::Slim(source) : std::string();
++}
++
++GLuint GLShaderCache::GetVertexShader(const std::string_view source)
++{
++	const GSCacheFile::Digest digest = GSCacheFile::Hash128(source.data(), source.size());
++	KeptShader* oldest = &m_vertex_shaders[0];
++	for (KeptShader& s : m_vertex_shaders)
++	{
++		if (s.id != 0 && s.source == digest)
++		{
++			s.used = ++m_vertex_shader_uses;
++			return s.id;
++		}
++		if (s.used < oldest->used)
++			oldest = &s;
++	}
++	const std::string slim = SlimSource(source);
++	const GLuint id = GLProgram::CompileShader(GL_VERTEX_SHADER, slim.empty() ? source : std::string_view(slim));
++	if (id == 0)
++		return 0;
++	if (oldest->id != 0)
++		glDeleteShader(oldest->id);
++	*oldest = {digest, id, ++m_vertex_shader_uses};
++	return id;
++}
++
++void GLShaderCache::DropVertexShaders()
++{
++	for (KeptShader& s : m_vertex_shaders)
++	{
++		if (s.id != 0)
++			glDeleteShader(s.id);
++		s = {};
++	}
++}
++
+ std::optional<GLProgram> GLShaderCache::CompileProgram(const std::string_view vertex_shader,
+ 	const std::string_view fragment_shader, const PreLinkCallback& callback, bool set_retrievable)
+ {
+ 	const GSShaderCompileIndicator::CompileTimer compile_timer;
+ 
++	static const bool s_time = std::getenv("ARMSX2_SHADER_TIME") != nullptr;
++	Common::Timer timer;
+ 	GLProgram prog;
+-	if (!prog.Compile(vertex_shader, fragment_shader))
++	const GLuint vs = (!vertex_shader.empty() && !fragment_shader.empty()) ? GetVertexShader(vertex_shader) : 0;
++	const double vs_ms = s_time ? timer.GetTimeMillisecondsAndReset() : 0;
++	const std::string slim = vs ? SlimSource(fragment_shader) : std::string();
++	const double slim_ms = s_time ? timer.GetTimeMillisecondsAndReset() : 0;
++	const std::string_view fragment = slim.empty() ? fragment_shader : std::string_view(slim);
++	if (!(vs ? prog.Compile(vs, fragment) : prog.Compile(vertex_shader, fragment_shader)))
+ 		return std::nullopt;
++	const double fs_ms = s_time ? timer.GetTimeMillisecondsAndReset() : 0;
+ 
+ 	if (callback)
+ 		callback(prog);
+@@ -232,6 +289,12 @@ std::optional<GLProgram> GLShaderCache::CompileProgram(const std::string_view ve
+ 
+ 	if (!prog.Link())
+ 		return std::nullopt;
++	if (s_time) [[unlikely]]
++	{
++		std::fprintf(stderr, "SHTIME at %.2f vs %.1f slim %.1f fs %.1f link %.1f ms, source %zu to %zu\n",
++			Common::Timer::ConvertValueToSeconds(Common::Timer::GetCurrentValue()), vs_ms, slim_ms, fs_ms,
++			timer.GetTimeMilliseconds(), fragment_shader.size(), fragment.size());
++	}
+ 
+ 	return std::optional<GLProgram>(std::move(prog));
+ }
+diff --git a/pcsx2/GS/Renderers/OpenGL/GLShaderCache.h b/pcsx2/GS/Renderers/OpenGL/GLShaderCache.h
+index fdfa06c513d85f229495e4334ac15116b555c4d0..527a24e72036c1a87d7c247c99e85849211c56b6 100644
+--- a/pcsx2/GS/Renderers/OpenGL/GLShaderCache.h
++++ b/pcsx2/GS/Renderers/OpenGL/GLShaderCache.h
+@@ -29,6 +29,9 @@ public:
+ 	/// Opens the program pack of the game the GS runs now (an empty serial: none), reading it whole.
+ 	void SetGame(const std::string& serial, u32 crc);
+ 
++	/// While it is set, new programs are stored for every game and not for the one that runs.
++	void SetShared(bool shared) { m_shared = shared; }
++
+ 	std::optional<GLProgram> GetProgram(const std::string_view vertex_shader, const std::string_view fragment_shader,
+ 		const PreLinkCallback& callback = {});
+ 	bool GetProgram(GLProgram* out_program, const std::string_view vertex_shader,
+@@ -50,6 +53,20 @@ private:
+ 	std::optional<GLProgram> CompileComputeProgram(
+ 		const std::string_view glsl, const PreLinkCallback& callback, bool set_retrievable);
+ 	void AddProgram(const CacheKey& key, GLProgram& prog);
++	/// The compiled vertex shader of this source, 0 if it does not compile. Most programs differ in their
++	/// fragment shader only, so the last few are kept instead of being compiled again for each of them.
++	GLuint GetVertexShader(const std::string_view source);
++	void DropVertexShaders();
++
++	static constexpr u32 KEPT_VERTEX_SHADERS = 8;
++	struct KeptShader
++	{
++		GSCacheFile::Digest source = {};
++		GLuint id = 0;
++		u64 used = 0;
++	};
++	std::array<KeptShader, KEPT_VERTEX_SHADERS> m_vertex_shaders;
++	u64 m_vertex_shader_uses = 0;
+ 
+ 	/// Program binaries by source: the device's own programs, and the running game's. GS thread,
+ 	/// apart from the writer's thread writing them.
+@@ -58,5 +75,6 @@ private:
+ 	std::string m_stem;
+ 	std::shared_ptr<GSCacheFile::Pack> m_device_pack;
+ 	std::shared_ptr<GSCacheFile::Pack> m_game_pack;
++	bool m_shared = false;
+ 	bool m_program_binary_supported = false;
+ };
 diff --git a/pcsx2/GS/Renderers/OpenGL/GLState.cpp b/pcsx2/GS/Renderers/OpenGL/GLState.cpp
 index 208498ee3894e8df97ea2170557160f7c163ba7a..cddb085554a5473d0c029e8eeb68e61aca02f2b8 100644
 --- a/pcsx2/GS/Renderers/OpenGL/GLState.cpp
@@ -21188,7 +22218,7 @@ index e16497ccad29ae2c1a84829686f5294588cfd71c..cd9469b8f1b3288d3490643848547461
  	GLStreamBuffer(GLenum target, GLuint buffer_id, u32 size);
  
 diff --git a/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.cpp b/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.cpp
-index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991972ce99d 100644
+index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..b44c198b989482dc629f395ba62753f40975fbdf 100644
 --- a/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.cpp
 +++ b/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.cpp
 @@ -1,6 +1,13 @@
@@ -21983,50 +23013,176 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  		}
  
  		if (m_features.aa1)
-@@ -539,6 +1254,7 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+@@ -525,7 +1240,7 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+ 	}
+ 
+ 	// these all share the same vertex shader
+-	const std::optional<std::string> convert_glsl = ReadShaderSource("shaders/opengl/convert.glsl");
++	std::optional<std::string> convert_glsl = ReadShaderSource("shaders/opengl/convert.glsl");
+ 	if (!convert_glsl.has_value())
+ 	{
+ 		Host::ReportErrorAsync("GS", "Failed to read shaders/opengl/convert.glsl.");
+@@ -539,59 +1254,12 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
  		GL_PUSH("GSDeviceOGL::Convert");
  
  		m_convert.vs = GetShaderSource("vs_main", GL_VERTEX_SHADER, *convert_glsl);
-+		const std::string convert_macro((GpuCut::Mask() & GpuCut::CONVERT) ? "#define FLOAT_DEPTH 1\n" : "");
- 
+-
++		// Each is compiled when it is first used: a game needs a few of them. The plain copy now, so that a
++		// driver that cannot do it at all is found here.
  		m_convert.ps.resize(ShaderConvertSelector::NUM_TOTAL_SHADERS);
- 		for (u32 i = 0; i < ShaderConvertSelector::NUM_TOTAL_SHADERS; i++)
-@@ -547,7 +1263,7 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
- 
- 			const char* name = shader.EntryPoint();
- 
+-		for (u32 i = 0; i < ShaderConvertSelector::NUM_TOTAL_SHADERS; i++)
+-		{
+-			const ShaderConvertSelector shader = ShaderConvertSelector::Get(i);
+-
+-			const char* name = shader.EntryPoint();
+-
 -			std::string macro;
-+			std::string macro = convert_macro;
- 			macro += fmt::format("#define PRIMID_MAX {}\n", GSShader::PRIMID_MAX);
- 			macro += fmt::format("#define PRIMID_MIN {}\n", GSShader::PRIMID_MIN);
- 			macro += fmt::format("#define HAS_BILN {}\n", static_cast<int>(shader.Biln()));
-@@ -688,6 +1404,25 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
- 			m_interlace.ps[i].RegisterUniform("ZrH");
- 			m_interlace.ps[i].RegisterUniform("FieldPad");
+-			macro += fmt::format("#define PRIMID_MAX {}\n", GSShader::PRIMID_MAX);
+-			macro += fmt::format("#define PRIMID_MIN {}\n", GSShader::PRIMID_MIN);
+-			macro += fmt::format("#define HAS_BILN {}\n", static_cast<int>(shader.Biln()));
+-			macro += fmt::format("#define HAS_STENCIL_OUTPUT {}\n", static_cast<int>(shader.StencilOutput()));
+-			macro += fmt::format("#define HAS_INTEGER_OUTPUT {}\n", static_cast<int>(shader.IntegerOutputBpp() != 0));
+-			macro += fmt::format("#define HAS_DEPTH_OUTPUT {}\n", static_cast<int>(shader.DepthOutput()));
+-			macro += fmt::format("#define HAS_FLOAT32_INPUT {}\n", static_cast<int>(shader.Float32Input()));
+-			macro += fmt::format("#define HAS_FLOAT32_OUTPUT {}\n", static_cast<int>(shader.Float32Output()));
+-
+-			const std::string ps(GetShaderSource(name, GL_FRAGMENT_SHADER, *convert_glsl, macro));
+-
+-			GLProgram& prog = m_convert.ps[i];
+-
+-			if (!m_shader_cache.GetProgram(&prog, m_convert.vs, ps))
+-				return false;
+-
+-			prog.SetFormattedName("Convert pipeline (%s, mask=%x, depth=%d, biln=%d)",
+-				shader.Name(), shader.Mask(), static_cast<int>(shader.DepthOutput()),
+-				static_cast<int>(shader.Biln()));
+-
+-			if (shader.Shader() == ShaderConvert::RGBA_TO_8I || shader.Shader() == ShaderConvert::RGB5A1_TO_8I)
+-			{
+-				prog.RegisterUniform("SBW");
+-				prog.RegisterUniform("DBW");
+-				prog.RegisterUniform("PSM");
+-				prog.RegisterUniform("ScaleFactor");
+-			}
+-			else if (shader.Shader() == ShaderConvert::YUV)
+-			{
+-				prog.RegisterUniform("EMOD");
+-			}
+-			else if (shader.Shader() == ShaderConvert::CLUT_4 || shader.Shader() == ShaderConvert::CLUT_8)
+-			{
+-				prog.RegisterUniform("offset");
+-				prog.RegisterUniform("scale");
+-			}
+-			else if (shader.Shader() == ShaderConvert::DOWNSAMPLE_COPY)
+-			{
+-				prog.RegisterUniform("ClampMin");
+-				prog.RegisterUniform("DownsampleFactor");
+-				prog.RegisterUniform("Weight");
+-				prog.RegisterUniform("StepMultiplier");
+-			}
+-		}
++		m_convert.glsl = *convert_glsl;
++		if (!GetConvertProgram(ShaderConvert::COPY).IsValid())
++			return false;
+ 
+ 		const PSSamplerSelector point;
+ 		m_convert.pt = GetSamplerID(point);
+@@ -620,27 +1288,11 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+ 			return false;
  		}
+ 
+-		std::string present_vs(GetShaderSource("vs_main", GL_VERTEX_SHADER, *shader));
+-
+-		for (size_t i = 0; i < std::size(m_present); i++)
+-		{
+-			const char* name = ShaderEntryPoint(static_cast<PresentShader>(i));
+-			const std::string ps(GetShaderSource(name, GL_FRAGMENT_SHADER, *shader));
+-			if (!m_shader_cache.GetProgram(&m_present[i], present_vs, ps))
+-				return false;
+-			m_present[i].SetFormattedName("Present pipe %s", name);
+-
+-			// This is a bit disgusting, but it saves allocating a UBO when no shaders currently need it.
+-			m_present[i].RegisterUniform("u_source_rect");
+-			m_present[i].RegisterUniform("u_target_rect");
+-			m_present[i].RegisterUniform("u_source_size");
+-			m_present[i].RegisterUniform("u_target_size");
+-			m_present[i].RegisterUniform("u_target_resolution");
+-			m_present[i].RegisterUniform("u_rcp_target_resolution");
+-			m_present[i].RegisterUniform("u_source_resolution");
+-			m_present[i].RegisterUniform("u_rcp_source_resolution");
+-			m_present[i].RegisterUniform("u_time");
+-		}
++		m_present_vs = GetShaderSource("vs_main", GL_VERTEX_SHADER, *shader);
++		m_present_glsl = *shader;
++		// The filters are 0.8 s of compiling on a Cortex-A55, and few use one.
++		if (!GetPresentProgram(PresentShader::COPY).IsValid())
++			return false;
+ 	}
+ 
+ 	// ****************************************************************
+@@ -679,23 +1331,33 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+ 			return false;
+ 		}
+ 
+-		for (size_t i = 0; i < std::size(m_interlace.ps); i++)
++		m_interlace.glsl = *shader;
 +
 +		const char* const sel = std::getenv("ARMSX2_GS_FIELDS");
 +		m_field_textures = sel ? static_cast<u32>(std::atoi(sel)) & (FIELDS_ON | FIELDS_MERGE | FIELDS_LATE) : 0;
 +		if (!(m_field_textures & FIELDS_ON))
 +			m_field_textures = 0;
 +		for (size_t i = 0; m_field_textures != 0 && i < std::size(m_interlace.fields); i++)
-+		{
+ 		{
+-			const std::string ps(GetShaderSource(fmt::format("ps_main{}", i), GL_FRAGMENT_SHADER, *shader));
+-			if (!m_shader_cache.GetProgram(&m_interlace.ps[i], m_convert.vs, ps))
 +			const std::string ps(GetShaderSource(i == 2 ? "ps_main7" : "ps_main6", GL_FRAGMENT_SHADER, *shader,
 +				i == 1 ? "#define FIELD_TEXTURES\n#define FIELD_COPY\n" : "#define FIELD_TEXTURES\n"));
 +			if (!m_shader_cache.GetProgram(&m_interlace.fields[i], m_convert.vs, ps))
-+				return false;
+ 				return false;
+-			m_interlace.ps[i].SetFormattedName("Merge pipe %zu", i);
+-			m_interlace.ps[i].RegisterUniform("ZrH");
+-			m_interlace.ps[i].RegisterUniform("FieldPad");
 +			m_interlace.fields[i].SetFormattedName("Field pipe %zu", i);
 +			m_interlace.fields[i].RegisterUniform("ZrH");
 +			m_interlace.fields[i].RegisterUniform("Rows");
 +			m_interlace.fields[i].RegisterUniform("Merge");
 +			m_interlace.fields[i].RegisterUniform("Pad");
-+		}
+ 		}
 +		if (m_field_textures != 0)
 +			Console.WriteLnFmt("GS: a texture for each field, ARMSX2_GS_FIELDS={}", m_field_textures);
  	}
  
  	Console.WriteLn("@@ANDROID_GL_INIT@@ stage=convert_present_merge_interlace_done");
-@@ -787,7 +1522,7 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+ 	// ****************************************************************
+ 	// Post processing
+ 	// ****************************************************************
+-	if (!CompileShadeBoostProgram() || !CompileFXAAProgram())
+-		return false;
++	// Compiled when first used, see DoShadeBoost and DoFXAA.
+ 
+ 	// Image load store and GLSL 420pack is core in GL4.2, no need to check.
+ 	// NOTE: CAS uses a desktop-GL compute shader (cas.glsl is "#version 420" +
+@@ -738,19 +1400,6 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+ 		m_date.dss = new GSDepthStencilOGL();
+ 		m_date.dss->EnableStencil();
+ 		m_date.dss->SetStencil(GL_ALWAYS, GL_REPLACE);
+-
+-		for (size_t i = 0; i < std::size(m_date.primid_ps); i++)
+-		{
+-			std::string macro;
+-			macro += fmt::format("#define PRIMID_MAX {}\n", GSShader::PRIMID_MAX);
+-			macro += fmt::format("#define PRIMID_MIN {}\n", GSShader::PRIMID_MIN);
+-
+-			const std::string ps(GetShaderSource(
+-				fmt::format("ps_primid_image_init_{}", i),
+-				GL_FRAGMENT_SHADER, *convert_glsl, macro));
+-			m_shader_cache.GetProgram(&m_date.primid_ps[i], m_convert.vs, ps);
+-			m_date.primid_ps[i].SetFormattedName("PrimID Destination Alpha Init %d", i);
+-		}
+ 	}
+ 
+ 	// ****************************************************************
+@@ -787,7 +1436,7 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
  	// ****************************************************************
  	if (!m_bugs.buggy_pbo)
  	{
@@ -22035,7 +23191,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  		if (m_texture_upload_buffer)
  		{
  			// Don't keep it bound, we'll re-bind when we need it.
-@@ -814,6 +1549,11 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+@@ -814,6 +1463,11 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
  	static_assert(sizeof(OMDepthStencilSelector) == 1, "Wrong OMDepthStencilSelector size");
  	static_assert(sizeof(OMColorMaskSelector) == 1, "Wrong OMColorMaskSelector size");
  
@@ -22047,7 +23203,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	Console.WriteLn("@@ANDROID_GL_INIT@@ stage=create_done");
  #ifdef __ANDROID__
  	GSRemotePlay::g_renderer_captures.store(true, std::memory_order_release);
-@@ -821,6 +1561,11 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
+@@ -821,6 +1475,11 @@ bool GSDeviceOGL::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
  	return true;
  }
  
@@ -22059,7 +23215,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  bool GSDeviceOGL::AbandonContext(bool still_valid)
  {
  	// Runs on: the GS thread, through MTGS::RunOnGSThread, because the context
-@@ -866,6 +1611,7 @@ bool GSDeviceOGL::AbandonContext(bool still_valid)
+@@ -866,6 +1525,7 @@ bool GSDeviceOGL::AbandonContext(bool still_valid)
  // Runs once: whichever of the two gets here first does the work.
  void GSDeviceOGL::DestroyDeviceObjects()
  {
@@ -22067,7 +23223,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	if (m_objects_destroyed)
  		return;
  	m_objects_destroyed = true;
-@@ -1134,6 +1880,9 @@ bool GSDeviceOGL::CheckFeatures()
+@@ -1134,6 +1794,9 @@ bool GSDeviceOGL::CheckFeatures()
  		}
  	}
  
@@ -22077,7 +23233,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	if (!GLAD_GL_VERSION_4_5 && !GLAD_GL_ARB_direct_state_access)
  	{
  		if (GLAD_GL_EXT_direct_state_access)
-@@ -1224,7 +1973,7 @@ bool GSDeviceOGL::CheckFeatures()
+@@ -1224,7 +1887,7 @@ bool GSDeviceOGL::CheckFeatures()
  	// API. See the matching gate in GSDeviceVK::CheckFeatures for the measurements. Mali is
  	// deliberately not included: the Vulkan path opts it out for early-ZS, but that has not been
  	// tested on a Mali GL driver.
@@ -22086,7 +23242,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	// GLES may omit dual-source blending (GL_EXT/ARB_blend_func_extended); desktop GL always has it.
  	// When absent, GSRendererHW emulates SRC1 blend equations in-shader per-draw rather than forcing
-@@ -1306,6 +2055,12 @@ bool GSDeviceOGL::CheckFeatures()
+@@ -1306,6 +1969,12 @@ bool GSDeviceOGL::CheckFeatures()
  		}
  	}
  
@@ -22099,7 +23255,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	m_features.provoking_vertex_last = true;
  	m_features.dxt_textures = GLAD_GL_EXT_texture_compression_s3tc;
  	m_features.bptc_textures =
-@@ -1607,6 +2362,7 @@ void GSDeviceOGL::DestroyResources()
+@@ -1607,6 +2276,7 @@ void GSDeviceOGL::DestroyResources()
  	// Before anything else: the frontend may still be holding the last
  	// published texture, so stop handing it new ones first.
  	GLLibretro::AbortPacing();
@@ -22107,7 +23263,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	for (std::unique_ptr<GSTextureOGL>& bb : m_libretro_bb)
  		bb.reset();
  	m_libretro_bb_idx = 0;
-@@ -1615,6 +2371,7 @@ void GSDeviceOGL::DestroyResources()
+@@ -1615,6 +2285,7 @@ void GSDeviceOGL::DestroyResources()
  		glDeleteSamplers(1, &m_palette_ss);
  
  	m_programs.clear();
@@ -22115,7 +23271,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	for (GSDepthStencilOGL* ds : m_om_dss)
  		delete ds;
-@@ -1629,6 +2386,11 @@ void GSDeviceOGL::DestroyResources()
+@@ -1629,6 +2300,11 @@ void GSDeviceOGL::DestroyResources()
  	m_cas.upscale_ps.Destroy();
  	m_cas.sharpen_ps.Destroy();
  
@@ -22127,7 +23283,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	m_shadeboost.ps.Destroy();
  
  	for (GLProgram& prog : m_date.primid_ps)
-@@ -1674,6 +2436,14 @@ void GSDeviceOGL::DestroyResources()
+@@ -1674,6 +2350,14 @@ void GSDeviceOGL::DestroyResources()
  	if (m_expand_ibo)
  		glDeleteBuffers(1, &m_expand_ibo);
  
@@ -22142,7 +23298,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	if (m_fbo != 0)
  	{
  		glDeleteFramebuffers(1, &m_fbo);
-@@ -1875,6 +2645,8 @@ GSDevice::PresentResult GSDeviceOGL::DoBeginPresent(bool frame_skip)
+@@ -1875,6 +2559,8 @@ GSDevice::PresentResult GSDeviceOGL::DoBeginPresent(bool frame_skip)
  
  void GSDeviceOGL::EndPresent()
  {
@@ -22151,7 +23307,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	RenderImGui();
  
  	if (m_gpu_timing_enabled)
-@@ -1891,8 +2663,17 @@ void GSDeviceOGL::EndPresent()
+@@ -1891,8 +2577,17 @@ void GSDeviceOGL::EndPresent()
  		frame.texture = bb->GetID();
  		frame.width = static_cast<u32>(bb->GetWidth());
  		frame.height = static_cast<u32>(bb->GetHeight());
@@ -22170,7 +23326,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  		m_libretro_bb_idx = (m_libretro_bb_idx + 1) % kLibretroBackbuffers;
  		GLLibretro::PublishFrame(frame);
-@@ -2226,6 +3007,16 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
+@@ -2226,6 +2921,16 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
  		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, m_features.framebuffer_fetch ? GL_DEPTH_ATTACHMENT : GL_DEPTH_STENCIL_ATTACHMENT,
  			GL_TEXTURE_2D, t->IsDepthStencil() ? static_cast<GSTextureOGL*>(t)->GetID() : 0, 0);
  	}
@@ -22187,7 +23343,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	else
  	{
  		OMSetFBO(m_fbo);
-@@ -2265,11 +3056,25 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
+@@ -2265,11 +2970,25 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
  	}
  	else
  	{
@@ -22215,7 +23371,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  			if (GLState::depth_mask)
  			{
  				glClearBufferfv(GL_DEPTH, 0, &d);
-@@ -2286,7 +3091,7 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
+@@ -2286,7 +3005,7 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
  			const u32 old_color_mask = GLState::wrgba;
  			OMSetColorMaskState();
  
@@ -22224,7 +23380,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  			if (T->IsIntegerFormat())
  			{
-@@ -2303,10 +3108,14 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
+@@ -2303,10 +3022,14 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
  			OMSetColorMaskState(OMColorMaskSelector(old_color_mask));
  		}
  
@@ -22240,15 +23396,13 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	if (use_write_fbo)
  	{
-@@ -2319,12 +3128,267 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
+@@ -2319,6 +3042,261 @@ void GSDeviceOGL::CommitClear(GSTexture* t, bool use_write_fbo)
  	}
  }
  
--std::unique_ptr<GSDownloadTexture> GSDeviceOGL::CreateDownloadTexture(u32 width, u32 height, GSTexture::Format format)
 +// t is in place as a target, all of it is about to be drawn over, and nothing reads it before.
 +void GSDeviceOGL::DropOldPixels(GSTexture* t)
- {
--	return GSDownloadTextureOGL::Create(width, height, format);
++{
 +	if (CoverMode() != 2)
 +	{
 +		if (!DriverTakesHint())
@@ -22260,9 +23414,8 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
 +	else
 +		t->SetClearColor(0x80FF00FF);
 +	CommitClear(t, false);
- }
- 
--GLuint GSDeviceOGL::CreateSampler(PSSamplerSelector sel)
++}
++
 +// Everything is set for a stretch draw to dRect with a shader that never discards. Its target is the only one.
 +void GSDeviceOGL::DropStretchedOver(const GSVector4& dRect)
 +{
@@ -22502,16 +23655,147 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
 +	NoteTargets(target, nullptr, nullptr, only_area ? &area : nullptr);
 +}
 +
-+std::unique_ptr<GSDownloadTexture> GSDeviceOGL::CreateDownloadTexture(u32 width, u32 height, GSTexture::Format format)
+ std::unique_ptr<GSDownloadTexture> GSDeviceOGL::CreateDownloadTexture(u32 width, u32 height, GSTexture::Format format)
+ {
+ 	return GSDownloadTextureOGL::Create(width, height, format);
+@@ -2395,6 +3373,127 @@ GSDepthStencilOGL* GSDeviceOGL::CreateDepthStencil(OMDepthStencilSelector dssel)
+ 	return dss;
+ }
+ 
++bool GSDeviceOGL::GetSharedProgram(GLProgram* prog, const std::string_view vs, const std::string_view ps)
 +{
-+	return GSDownloadTextureOGL::Create(width, height, format);
++	// These are the same in every game, so they are kept in the pack that all games read.
++	m_shader_cache.SetShared(true);
++	const bool res = m_shader_cache.GetProgram(prog, vs, ps);
++	m_shader_cache.SetShared(false);
++	if (!res)
++		Console.Error("GL: Failed to compile a program of the renderer's own");
++	return res;
 +}
 +
-+GLuint GSDeviceOGL::CreateSampler(PSSamplerSelector sel)
++void GSDeviceOGL::CompileConvertProgram(u32 i)
++{
++	const std::string convert_macro((GpuCut::Mask() & GpuCut::CONVERT) ? "#define FLOAT_DEPTH 1\n" : "");
++	const ShaderConvertSelector shader = ShaderConvertSelector::Get(i);
++
++	const char* name = shader.EntryPoint();
++
++	std::string macro = convert_macro;
++	macro += fmt::format("#define PRIMID_MAX {}\n", GSShader::PRIMID_MAX);
++	macro += fmt::format("#define PRIMID_MIN {}\n", GSShader::PRIMID_MIN);
++	macro += fmt::format("#define HAS_BILN {}\n", static_cast<int>(shader.Biln()));
++	macro += fmt::format("#define HAS_STENCIL_OUTPUT {}\n", static_cast<int>(shader.StencilOutput()));
++	macro += fmt::format("#define HAS_INTEGER_OUTPUT {}\n", static_cast<int>(shader.IntegerOutputBpp() != 0));
++	macro += fmt::format("#define HAS_DEPTH_OUTPUT {}\n", static_cast<int>(shader.DepthOutput()));
++	macro += fmt::format("#define HAS_FLOAT32_INPUT {}\n", static_cast<int>(shader.Float32Input()));
++	macro += fmt::format("#define HAS_FLOAT32_OUTPUT {}\n", static_cast<int>(shader.Float32Output()));
++
++	const std::string ps(GetShaderSource(name, GL_FRAGMENT_SHADER, m_convert.glsl, macro));
++
++	GLProgram& prog = m_convert.ps[i];
++
++	if (!GetSharedProgram(&prog, m_convert.vs, ps))
++		return;
++
++	prog.SetFormattedName("Convert pipeline (%s, mask=%x, depth=%d, biln=%d)",
++		shader.Name(), shader.Mask(), static_cast<int>(shader.DepthOutput()),
++		static_cast<int>(shader.Biln()));
++
++	if (shader.Shader() == ShaderConvert::RGBA_TO_8I || shader.Shader() == ShaderConvert::RGB5A1_TO_8I)
++	{
++		prog.RegisterUniform("SBW");
++		prog.RegisterUniform("DBW");
++		prog.RegisterUniform("PSM");
++		prog.RegisterUniform("ScaleFactor");
++	}
++	else if (shader.Shader() == ShaderConvert::YUV)
++	{
++		prog.RegisterUniform("EMOD");
++	}
++	else if (shader.Shader() == ShaderConvert::CLUT_4 || shader.Shader() == ShaderConvert::CLUT_8)
++	{
++		prog.RegisterUniform("offset");
++		prog.RegisterUniform("scale");
++	}
++	else if (shader.Shader() == ShaderConvert::DOWNSAMPLE_COPY)
++	{
++		prog.RegisterUniform("ClampMin");
++		prog.RegisterUniform("DownsampleFactor");
++		prog.RegisterUniform("Weight");
++		prog.RegisterUniform("StepMultiplier");
++	}
++}
++
++GLProgram& GSDeviceOGL::GetPresentProgram(PresentShader shader)
++{
++	GLProgram& prog = m_present[static_cast<int>(shader)];
++	if (prog.IsValid())
++		return prog;
++
++	const char* name = ShaderEntryPoint(shader);
++	const std::string ps(GetShaderSource(name, GL_FRAGMENT_SHADER, m_present_glsl));
++	if (!GetSharedProgram(&prog, m_present_vs, ps))
++		return prog;
++	prog.SetFormattedName("Present pipe %s", name);
++
++	// This is a bit disgusting, but it saves allocating a UBO when no shaders currently need it.
++	prog.RegisterUniform("u_source_rect");
++	prog.RegisterUniform("u_target_rect");
++	prog.RegisterUniform("u_source_size");
++	prog.RegisterUniform("u_target_size");
++	prog.RegisterUniform("u_target_resolution");
++	prog.RegisterUniform("u_rcp_target_resolution");
++	prog.RegisterUniform("u_source_resolution");
++	prog.RegisterUniform("u_rcp_source_resolution");
++	prog.RegisterUniform("u_time");
++	return prog;
++}
++
++GLProgram& GSDeviceOGL::GetInterlaceProgram(ShaderInterlace shader)
++{
++	const int i = static_cast<int>(shader);
++	GLProgram& prog = m_interlace.ps[i];
++	if (prog.IsValid())
++		return prog;
++
++	const std::string ps(GetShaderSource(fmt::format("ps_main{}", i), GL_FRAGMENT_SHADER, m_interlace.glsl));
++	if (!GetSharedProgram(&prog, m_convert.vs, ps))
++		return prog;
++	prog.SetFormattedName("Merge pipe %d", i);
++	prog.RegisterUniform("ZrH");
++	prog.RegisterUniform("FieldPad");
++	return prog;
++}
++
++GLProgram& GSDeviceOGL::GetPrimIDProgram(SetDATM datm)
++{
++	const int i = static_cast<int>(datm);
++	GLProgram& prog = m_date.primid_ps[i];
++	if (prog.IsValid())
++		return prog;
++
++	std::string macro;
++	macro += fmt::format("#define PRIMID_MAX {}\n", GSShader::PRIMID_MAX);
++	macro += fmt::format("#define PRIMID_MIN {}\n", GSShader::PRIMID_MIN);
++	const std::string ps(GetShaderSource(fmt::format("ps_primid_image_init_{}", i), GL_FRAGMENT_SHADER, m_convert.glsl, macro));
++	if (GetSharedProgram(&prog, m_convert.vs, ps))
++		prog.SetFormattedName("PrimID Destination Alpha Init %d", i);
++	return prog;
++}
++
+ GSTexture* GSDeviceOGL::InitPrimDateTexture(GSTexture* rt, const GSVector4i& area, SetDATM datm)
  {
- 	GL_PUSH("Create Sampler");
+ 	const GSVector2i& rtsize = rt->GetSize();
+@@ -2404,7 +3503,7 @@ GSTexture* GSDeviceOGL::InitPrimDateTexture(GSTexture* rt, const GSVector4i& are
+ 		return nullptr;
  
-@@ -2418,6 +3482,7 @@ std::string GSDeviceOGL::GetShaderSource(const std::string_view entry, GLenum ty
+ 	GL_PUSH("PrimID Destination Alpha Clear");
+-	DoStretchRect(rt, GSVector4(area) / GSVector4(rtsize).xyxy(), tex, GSVector4(area), m_date.primid_ps[static_cast<u8>(datm)], Nearest);
++	DoStretchRect(rt, GSVector4(area) / GSVector4(rtsize).xyxy(), tex, GSVector4(area), GetPrimIDProgram(datm), Nearest);
+ 	return tex;
+ }
+ 
+@@ -2418,6 +3517,7 @@ std::string GSDeviceOGL::GetShaderSource(const std::string_view entry, GLenum ty
  std::string GSDeviceOGL::GenGlslHeader(const std::string_view entry, GLenum type, const std::string_view macro)
  {
  	std::string header;
@@ -22519,7 +23803,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
      if (m_is_gles)
      {
          if (GLAD_GL_ES_VERSION_3_2)
-@@ -2459,6 +3524,9 @@ std::string GSDeviceOGL::GenGlslHeader(const std::string_view entry, GLenum type
+@@ -2459,6 +3559,9 @@ std::string GSDeviceOGL::GenGlslHeader(const std::string_view entry, GLenum type
                  header += "#extension GL_EXT_shader_framebuffer_fetch : require\n";
          }
  
@@ -22529,7 +23813,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
          // Coherent prior-depth read for SW-Z feedback (gl_LastFragDepthARM).
          if (m_arm_depth_fetch)
              header += "#extension GL_ARM_shader_framebuffer_fetch_depth_stencil : require\n";
-@@ -2540,6 +3608,10 @@ std::string GSDeviceOGL::GenGlslHeader(const std::string_view entry, GLenum type
+@@ -2540,6 +3643,10 @@ std::string GSDeviceOGL::GenGlslHeader(const std::string_view entry, GLenum type
  
  		header += "#define PS_HAS_CONSERVATIVE_DEPTH 1\n";
  	}
@@ -22540,7 +23824,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	else
  	{
  		header += "#define PS_HAS_CONSERVATIVE_DEPTH 0\n";
-@@ -2661,15 +3733,18 @@ std::string GSDeviceOGL::GetVSSource(VSSelector sel)
+@@ -2661,15 +3768,18 @@ std::string GSDeviceOGL::GetVSSource(VSSelector sel)
  	std::string macro = fmt::format("#define VS_FST {}\n", static_cast<u32>(sel.fst))
  		+ fmt::format("#define VS_IIP {}\n", static_cast<u32>(sel.iip))
  		+ fmt::format("#define VS_POINT_SIZE {}\n", static_cast<u32>(sel.point_size))
@@ -22561,7 +23845,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	// af_in_src1 reroutes a fixed (AFIX) blend factor through the second fragment output, for a
  	// driver whose blend constant is broken. Only the Vulkan shader implements it, and only
  	// GSDeviceVK raises features.broken_blend_constant, so nothing reaches this today. If a
-@@ -2742,16 +3817,28 @@ std::string GSDeviceOGL::GetPSSource(const PSSelector& sel)
+@@ -2742,16 +3852,28 @@ std::string GSDeviceOGL::GetPSSource(const PSSelector& sel)
  		+ fmt::format("#define PS_NO_COLOR {}\n", sel.no_color)
  		+ fmt::format("#define PS_NO_COLOR1 {}\n", sel.no_color1)
  		+ fmt::format("#define PS_BLEND_FACTOR_IN_ALPHA {}\n", sel.blend_factor_in_alpha)
@@ -22590,7 +23874,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	return src;
  }
  
-@@ -2805,12 +3892,15 @@ void GSDeviceOGL::DoCopyRect(GSTexture* sTex, GSTexture* dTex, const GSVector4i&
+@@ -2805,12 +3927,15 @@ void GSDeviceOGL::DoCopyRect(GSTexture* sTex, GSTexture* dTex, const GSVector4i&
  		// Commit clear for the source texture.
  		CommitClear(sTex, false);
  	}
@@ -22607,7 +23891,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  		CommitClear(dTex, false);
  
  	if (GLAD_GL_VERSION_4_3 || GLAD_GL_ARB_copy_image)
-@@ -2857,7 +3947,10 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
+@@ -2857,7 +3982,10 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
  	const u8 mask = shader.Mask();
  	shader = shader.SetMask(); // Mask is handled separately from program.
  	filter = shader.SupportsBilinear() ? Nearest : filter; // Don't allow HW bilinear if SW bilinear is needed.
@@ -22619,7 +23903,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  }
  
  void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect,
-@@ -2867,11 +3960,21 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
+@@ -2867,11 +3995,21 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
  }
  
  void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect,
@@ -22642,7 +23926,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	// ************************************
  	// Init
-@@ -2879,9 +3982,9 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
+@@ -2879,9 +4017,9 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
  
  	GL_PUSH("StretchRect from %d to %d", static_cast<GSTextureOGL*>(sTex)->GetID(), static_cast<GSTextureOGL*>(dTex)->GetID());
  	if (draw_in_depth)
@@ -22654,7 +23938,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	ps.Bind();
  
-@@ -2904,6 +4007,9 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
+@@ -2904,6 +4042,9 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
  	PSSetShaderResource(TEXTURE_TEXTURE, sTex);
  	PSSetSamplerState(filter == Biln ? m_convert.ln : m_convert.pt);
  
@@ -22664,7 +23948,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	// ************************************
  	// Draw
  	// ************************************
-@@ -2912,25 +4018,43 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
+@@ -2912,25 +4053,45 @@ void GSDeviceOGL::DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTextu
  
  void GSDeviceOGL::PresentRect(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect, PresentShader shader, float shaderTime, Filter filter)
  {
@@ -22709,7 +23993,9 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
 -	prog.Uniform2fv(6, &cb.SourceResolution.x);
 -	prog.Uniform2fv(7, &cb.RcpSourceResolution.x);
 -	prog.Uniform1f(8, cb.TimeAndPad.x);
-+		GLProgram& prog = m_present[static_cast<int>(shader)];
++		GLProgram& prog = GetPresentProgram(shader);
++		if (!prog.IsValid())
++			return;
 +		prog.Bind();
 +		prog.Uniform4fv(0, cb.SourceRect.F32);
 +		prog.Uniform4fv(1, cb.TargetRect.F32);
@@ -22724,7 +24010,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	OMSetDepthStencilState(m_convert.dss);
  	OMSetBlendState(false);
-@@ -2946,6 +4070,8 @@ void GSDeviceOGL::PresentRect(GSTexture* sTex, const GSVector4& sRect, GSTexture
+@@ -2946,6 +4107,8 @@ void GSDeviceOGL::PresentRect(GSTexture* sTex, const GSVector4& sRect, GSTexture
  	// Only flipping the backbuffer is transparent (I hope)...
  	const GSVector4 flip_sr(sRect.xwzy());
  	DrawStretchRect(flip_sr, dRect, ds);
@@ -22733,7 +24019,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  }
  
  void GSDeviceOGL::DoUpdateCLUTTexture(GSTexture* sTex, float sScale, u32 offsetX, u32 offsetY, GSTexture* dTex, u32 dOffset, u32 dSize)
-@@ -2967,6 +4093,7 @@ void GSDeviceOGL::DoUpdateCLUTTexture(GSTexture* sTex, float sScale, u32 offsetX
+@@ -2967,6 +4130,7 @@ void GSDeviceOGL::DoUpdateCLUTTexture(GSTexture* sTex, float sScale, u32 offsetX
  	PSSetSamplerState(m_convert.pt);
  
  	const GSVector4 dRect(0, 0, dSize, 1);
@@ -22741,7 +24027,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	DrawStretchRect(GSVector4::zero(), dRect, dTex->GetSize());
  }
  
-@@ -2991,6 +4118,7 @@ void GSDeviceOGL::DoConvertToIndexedTexture(GSTexture* sTex, float sScale, u32 o
+@@ -2991,6 +4155,7 @@ void GSDeviceOGL::DoConvertToIndexedTexture(GSTexture* sTex, float sScale, u32 o
  	PSSetSamplerState(m_convert.pt);
  
  	const GSVector4 dRect(0, 0, dTex->GetWidth(), dTex->GetHeight());
@@ -22749,7 +24035,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	DrawStretchRect(GSVector4::zero(), dRect, dTex->GetSize());
  }
  
-@@ -3015,11 +4143,14 @@ void GSDeviceOGL::DoFilteredDownsampleTexture(GSTexture* sTex, GSTexture* dTex,
+@@ -3015,11 +4180,14 @@ void GSDeviceOGL::DoFilteredDownsampleTexture(GSTexture* sTex, GSTexture* dTex,
  	PSSetSamplerState(m_convert.pt);
  
  	//const GSVector4 dRect = GSVector4(dTex->GetRect());
@@ -22764,7 +24050,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	g_perfmon.Put(GSPerfMon::TextureCopies, 1);
  
  	const float inv_x = 2.0f / ds.x;
-@@ -3049,6 +4180,12 @@ void GSDeviceOGL::DoDrawMultiStretchRects(
+@@ -3049,6 +4217,12 @@ void GSDeviceOGL::DoDrawMultiStretchRects(
  {
  	shader = shader.SetMask(); // Mask is handled separately from program.
  
@@ -22777,7 +24063,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	IASetVAO(m_vao);
  	IASetPrimitiveTopology(GL_TRIANGLE_STRIP);
  	OMSetDepthStencilState(shader.DepthOutput() ? m_convert.dss_write : m_convert.dss);
-@@ -3147,6 +4284,9 @@ void GSDeviceOGL::DoMerge(GSTexture* sTex[3], GSVector4* sRect, GSTexture* dTex,
+@@ -3147,6 +4321,9 @@ void GSDeviceOGL::DoMerge(GSTexture* sTex[3], GSVector4* sRect, GSTexture* dTex,
  {
  	GL_PUSH("DoMerge");
  
@@ -22787,23 +24073,25 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	const GSVector4 full_r(0.0f, 0.0f, 1.0f, 1.0f);
  	const bool feedback_write_2 = PMODE.EN2 && sTex[2] != nullptr && EXTBUF.FBIN == 1;
  	const bool feedback_write_1 = PMODE.EN1 && sTex[2] != nullptr && EXTBUF.FBIN == 0;
-@@ -3213,13 +4353,72 @@ void GSDeviceOGL::DoMerge(GSTexture* sTex[3], GSVector4* sRect, GSTexture* dTex,
+@@ -3213,13 +4390,75 @@ void GSDeviceOGL::DoMerge(GSTexture* sTex[3], GSVector4* sRect, GSTexture* dTex,
  
  void GSDeviceOGL::DoInterlace(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect, ShaderInterlace shader, Filter filter, const InterlaceConstantBuffer& cb)
  {
 +	if (WhatIf::Is(WhatIf::NO_OUTPUT)) [[unlikely]]
 +		return;
 +
- 	OMSetColorMaskState();
- 
- 	m_interlace.ps[static_cast<int>(shader)].Bind();
- 	m_interlace.ps[static_cast<int>(shader)].Uniform4fv(0, cb.ZrH.F32);
- 	m_interlace.ps[static_cast<int>(shader)].Uniform4fv(1, cb.FieldPad.F32);
- 
--	DoStretchRect(sTex, sRect, dTex, dRect, m_interlace.ps[static_cast<int>(shader)], filter);
++	OMSetColorMaskState();
++
++	GLProgram& prog = GetInterlaceProgram(shader);
++	if (!prog.IsValid())
++		return;
++	prog.Bind();
++	prog.Uniform4fv(0, cb.ZrH.F32);
++	prog.Uniform4fv(1, cb.FieldPad.F32);
++
 +	// These two leave the lines of the other field alone.
 +	const bool discards = shader == ShaderInterlace::WEAVE || shader == ShaderInterlace::MAD_BUFFER;
-+	DoStretchRect(sTex, sRect, dTex, dRect, m_interlace.ps[static_cast<int>(shader)], false, OMColorMaskSelector(), filter, discards);
++	DoStretchRect(sTex, sRect, dTex, dRect, prog, false, OMColorMaskSelector(), filter, discards);
 +}
 +
 +void GSDeviceOGL::DoFieldRebuild(GSTexture* const (&fields)[4], GSTexture* merge, GSTexture* dTex, const FieldRebuildConstants& cb)
@@ -22829,7 +24117,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
 +	if (merge) // GL refuses to draw into two targets while the blend factors name the second source, blending or not
 +		OMSetBlendState(true, GL_ONE, GL_ZERO, GL_FUNC_ADD, GL_ONE, GL_ZERO);
 +	OMSetBlendState(false);
-+	OMSetColorMaskState();
+ 	OMSetColorMaskState();
 +	OMSetRenderTargets(dTex, merge ? fields[0] : nullptr, nullptr);
 +
 +	// Unit 1 has the sampler of the palettes, which is a nearest one as well.
@@ -22844,14 +24132,18 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
 +	glBindSampler(2, 0);
 +	glBindSampler(3, 0);
 +}
-+
+ 
+-	m_interlace.ps[static_cast<int>(shader)].Bind();
+-	m_interlace.ps[static_cast<int>(shader)].Uniform4fv(0, cb.ZrH.F32);
+-	m_interlace.ps[static_cast<int>(shader)].Uniform4fv(1, cb.FieldPad.F32);
 +void GSDeviceOGL::DoFieldWeave(GSTexture* field, GSTexture* rebuilt, GSTexture* dTex, const GSVector4& ZrH)
 +{
 +	if (WhatIf::Is(WhatIf::NO_OUTPUT)) [[unlikely]]
 +		return;
 +
 +	OMSetColorMaskState();
-+
+ 
+-	DoStretchRect(sTex, sRect, dTex, dRect, m_interlace.ps[static_cast<int>(shader)], filter);
 +	m_interlace.fields[2].Bind();
 +	m_interlace.fields[2].Uniform4fv(0, ZrH.F32);
 +	CommitClear(rebuilt, true);
@@ -22861,7 +24153,30 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  }
  
  bool GSDeviceOGL::CompileFXAAProgram()
-@@ -3358,6 +4557,12 @@ void GSDeviceOGL::RestoreGLStateAfterShaderChain()
+@@ -3233,20 +4472,12 @@ bool GSDeviceOGL::CompileFXAAProgram()
+ 	}
+ 
+ 	const std::string ps(GetShaderSource("main", GL_FRAGMENT_SHADER, shader->c_str(), fxaa_macro));
+-	std::optional<GLProgram> prog = m_shader_cache.GetProgram(m_convert.vs, ps);
+-	if (!prog.has_value())
+-	{
+-		Console.Error("GL: Failed to compile FXAA fragment shader");
+-		return false;
+-	}
+-
+-	m_fxaa.ps = std::move(prog.value());
+-	return true;
++	return GetSharedProgram(&m_fxaa.ps, m_convert.vs, ps);
+ }
+ 
+ void GSDeviceOGL::DoFXAA(GSTexture* sTex, GSTexture* dTex)
+ {
+-	if (!m_fxaa.ps.IsValid())
++	if (!m_fxaa.ps.IsValid() && !CompileFXAAProgram())
+ 		return;
+ 
+ 	GL_PUSH("DoFxaa");
+@@ -3358,6 +4589,12 @@ void GSDeviceOGL::RestoreGLStateAfterShaderChain()
  	const OMColorMaskSelector cms(GLState::wrgba);
  	glColorMaski(0, cms.wr, cms.wg, cms.wb, cms.wa);
  
@@ -22874,7 +24189,25 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	// The chain binds a texture and a sampler per pass, starting at unit 0. Only the units
  	// GLState tracks matter; anything above them is never sampled by the TFX/utility draws.
  	for (u32 i = 0; i < std::size(GLState::tex_unit); i++)
-@@ -3519,6 +4724,8 @@ void GSDeviceOGL::SetupDATE(GSTexture* rt, GSTexture* ds, SetDATM datm, const GS
+@@ -3487,7 +4724,7 @@ bool GSDeviceOGL::CompileShadeBoostProgram()
+ 	}
+ 
+ 	const std::string ps(GetShaderSource("ps_main", GL_FRAGMENT_SHADER, *shader));
+-	if (!m_shader_cache.GetProgram(&m_shadeboost.ps, m_convert.vs, ps))
++	if (!GetSharedProgram(&m_shadeboost.ps, m_convert.vs, ps))
+ 		return false;
+ 	m_shadeboost.ps.RegisterUniform("params");
+ 	m_shadeboost.ps.SetName("Shadeboost pipe");
+@@ -3498,6 +4735,8 @@ void GSDeviceOGL::DoShadeBoost(GSTexture* sTex, GSTexture* dTex, const float par
+ {
+ 	GL_PUSH("DoShadeBoost");
+ 
++	if (!m_shadeboost.ps.IsValid() && !CompileShadeBoostProgram())
++		return;
+ 	m_shadeboost.ps.Bind();
+ 	m_shadeboost.ps.Uniform4fv(0, params);
+ 
+@@ -3519,6 +4758,8 @@ void GSDeviceOGL::SetupDATE(GSTexture* rt, GSTexture* ds, SetDATM datm, const GS
  
  	// sfex3 (after the capcom logo), vf4 (first menu fading in), ffxii shadows, rumble roses shadows, persona4 shadows
  
@@ -22883,7 +24216,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	OMSetRenderTargets(nullptr, nullptr, ds, &GLState::scissor);
  	{
  		constexpr GLint clear_color = 0;
-@@ -3572,8 +4779,35 @@ void GSDeviceOGL::VSSetUniformBuffer(GSHWDrawConfig::VSConstantBuffer& cb)
+@@ -3572,8 +4813,35 @@ void GSDeviceOGL::VSSetUniformBuffer(GSHWDrawConfig::VSConstantBuffer& cb)
  		m_uniform_buffer_alignment, &cb, sizeof(cb));
  }
  
@@ -22919,7 +24252,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	WriteToStreamBuffer(m_fragment_uniform_stream_buffer.get(), g_ps_cb_index,
  		m_uniform_buffer_alignment, &cb, sizeof(cb));
  }
-@@ -3647,6 +4881,82 @@ void GSDeviceOGL::PSSetShaderResource(int i, GSTexture* sr)
+@@ -3647,6 +4915,82 @@ void GSDeviceOGL::PSSetShaderResource(int i, GSTexture* sr)
  	}
  }
  
@@ -23002,7 +24335,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  void GSDeviceOGL::PSSetSamplerState(GLuint ss)
  {
  	if (GLState::ps_ss != ss)
-@@ -3769,7 +5079,7 @@ void GSDeviceOGL::RenderImGui()
+@@ -3769,7 +5113,7 @@ void GSDeviceOGL::RenderImGui()
  {
  	ImGui::Render();
  	const ImDrawData* draw_data = ImGui::GetDrawData();
@@ -23011,7 +24344,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  		return;
  
  	UpdateImGuiTextures();
-@@ -3915,6 +5225,53 @@ void GSDeviceOGL::OMSetFBO(GLuint fbo)
+@@ -3915,6 +5259,53 @@ void GSDeviceOGL::OMSetFBO(GLuint fbo)
  	}
  }
  
@@ -23065,7 +24398,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  void GSDeviceOGL::OMSetDepthStencilState(GSDepthStencilOGL* dss)
  {
  	dss->SetupDepth();
-@@ -3933,6 +5290,39 @@ void GSDeviceOGL::OMSetColorMaskState(OMColorMaskSelector sel)
+@@ -3933,6 +5324,39 @@ void GSDeviceOGL::OMSetColorMaskState(OMColorMaskSelector sel)
  
  void GSDeviceOGL::OMUnbindTexture(GSTextureOGL* tex)
  {
@@ -23105,7 +24438,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	if (GLState::rt != tex && GLState::ds_as_rt != tex && GLState::ds != tex)
  		return;
  
-@@ -3996,7 +5386,72 @@ void GSDeviceOGL::OMSetRenderTargets(GSTexture* rt, GSTexture* ds_as_rt, GSTextu
+@@ -3996,7 +5420,72 @@ void GSDeviceOGL::OMSetRenderTargets(GSTexture* rt, GSTexture* ds_as_rt, GSTextu
  	const bool ds_changed = (ds != GLState::ds);
  	const u32 draw_buffers = GLState::draw_buffers;
  
@@ -23178,7 +24511,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	// Split up to avoid unbind/bind calls when clearing.
  
  	OMSetFBO(m_fbo);
-@@ -4065,22 +5520,307 @@ void GSDeviceOGL::SetScissor(const GSVector4i& scissor)
+@@ -4065,22 +5554,307 @@ void GSDeviceOGL::SetScissor(const GSVector4i& scissor)
  	}
  }
  
@@ -23488,7 +24821,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  }
  
  void GSDeviceOGL::SetupSampler(PSSamplerSelector ssel)
-@@ -4112,10 +5852,16 @@ static constexpr std::array<GLenum, 3> s_gl_blend_ops = { {
+@@ -4112,10 +5886,16 @@ static constexpr std::array<GLenum, 3> s_gl_blend_ops = { {
  
  void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  {
@@ -23508,7 +24841,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	}
  
  	if (config.tex && (m_features.texture_barrier || (config.tex != config.rt)))
-@@ -4253,20 +5999,30 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4253,20 +6033,30 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  		// feedback-loop bind the driver may flag).
  		PSSetShaderResource(TEXTURE_DEPTH, (m_features.depth_feedback && !m_arm_depth_fetch) ? config.ds : m_ds_as_rt);
  
@@ -23528,13 +24861,13 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	std::memset(psel.pad, 0, sizeof(psel.pad));
 +	GSHWDrawConfig::VSConstantBuffer placed_cb_vs;
 +	const bool placed = (GpuCut::Mask() & GpuCut::COORDS) && PlaceCoordinates(config, rtsize, scissor, psel.ps, placed_cb_vs);
- 
--	SetupPipeline(psel);
++
 +	if (m_vs_cb_cache.Update(placed ? placed_cb_vs : config.cb_vs))
 +		VSSetUniformBuffer(m_vs_cb_cache);
 +	if (m_ps_cb_cache.Update(config.cb_ps))
 +		PSSetUniformBuffer(m_ps_cb_cache);
-+
+ 
+-	SetupPipeline(psel);
 +	// Main pass only: the other passes change the key after this and look up the map as before.
 +	if (row_cache)
 +	{
@@ -23548,7 +24881,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	// In Time Crisis:
  	// 1. Fullscreen sprite reads depth and writes alpha (rt_hazard_barrier true from config.ds == config.tex)
-@@ -4318,6 +6074,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4318,6 +6108,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  		// Compute primitiveID max that pass the date test (Draw without barrier)
  		Draw(config);
  
@@ -23556,7 +24889,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  		psel.ps.date = 3;
  		config.alpha_second_pass.ps.date = 3;
  		SetupPipeline(psel);
-@@ -4331,7 +6088,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4331,7 +6122,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  		OMSetBlendState(true);
  	}
  
@@ -23565,7 +24898,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	{
  		OMSetBlendState(config.blend.enable, s_gl_blend_factors[config.blend.src_factor],
  			s_gl_blend_factors[config.blend.dst_factor], s_gl_blend_ops[config.blend.op],
-@@ -4362,6 +6119,24 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4362,6 +6153,24 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  		draw_ds = GLState::ds;
  		fb_optimization_needs_barrier = !GLState::ds_written;
  	}
@@ -23590,7 +24923,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	// Be careful of the rt already being bound and the blend using the RT without a barrier.
  	if (fb_optimization_needs_barrier && broken_blend_coherency_barrier)
-@@ -4373,7 +6148,8 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4373,7 +6182,8 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  	}
  
  	const bool rt_feedbackloop_pass1 = config.IsFeedbackLoopRT(config.ps);
@@ -23600,7 +24933,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	if (draw_rt && !m_features.texture_barrier && (((config.require_one_barrier || (config.require_full_barrier && m_features.multidraw_fb_copy)) &&
  		(rt_feedbackloop_pass1 || rt_feedbackloop_pass2))))
  	{
-@@ -4384,7 +6160,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4384,7 +6194,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  	}
  
  	const bool ds_feedbackloop_pass1 = config.ps.IsFeedbackLoopDepth();
@@ -23609,7 +24942,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	if (draw_ds && !m_features.texture_barrier && m_features.depth_feedback &&
  		(config.require_one_barrier || (config.require_full_barrier && m_features.multidraw_fb_copy)) && (ds_feedbackloop_pass1 || ds_feedbackloop_pass2))
  	{
-@@ -4394,9 +6170,14 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4394,9 +6204,14 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  			Console.Warning("GL: Failed to allocate temp texture for DS copy.");
  	}
  
@@ -23627,7 +24960,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  
  	// Clear stencil as close as possible to the RT bind, to avoid framebuffer swaps.
  	if (config.destination_alpha == GSHWDrawConfig::DestinationAlphaMode::StencilOne && need_barrier)
-@@ -4405,10 +6186,31 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4405,10 +6220,31 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  		glClearBufferiv(GL_STENCIL, 0, &clear_color);
  	}
  
@@ -23660,7 +24993,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	{
  		if (config.blend.IsEffective(config.colormask))
  		{
-@@ -4421,24 +6223,27 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4421,24 +6257,27 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  		{
  			OMSetBlendState();
  		}
@@ -23691,7 +25024,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  		{
  			OMSetBlendState(config.blend.enable, s_gl_blend_factors[config.blend.src_factor],
  				s_gl_blend_factors[config.blend.dst_factor], s_gl_blend_ops[config.blend.op],
-@@ -4450,7 +6255,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
+@@ -4450,7 +6289,7 @@ void GSDeviceOGL::DoRenderHW(GSHWDrawConfig& config)
  			OMSetBlendState();
  		}
  		const bool one_barrier = config.alpha_second_pass.require_one_barrier && m_features.feedback_loops();
@@ -23700,7 +25033,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  		SendHWDraw(config, rt_feedbackloop_pass2 ? draw_rt_clone : nullptr, draw_rt, ds_feedbackloop_pass2 ? draw_ds_clone : nullptr, draw_ds,
  			one_barrier, config.alpha_second_pass.require_full_barrier);
  	}
-@@ -4992,10 +6797,12 @@ bool GSDeviceOGL::RemotePlayCreateHardware(RemotePlayHardware& hardware, u32 wid
+@@ -4992,10 +6831,12 @@ bool GSDeviceOGL::RemotePlayCreateHardware(RemotePlayHardware& hardware, u32 wid
  	}
  	glGenTextures(1, &hardware.texture);
  	glActiveTexture(GL_TEXTURE7);
@@ -23714,7 +25047,7 @@ index 295bb82c3ef755f22b8e0b9b30e7a8806f831d6c..5b48b7d721005a03c6dcb85749f2c991
  	{
  		RemotePlayDestroyHardware(hardware);
 diff --git a/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.h b/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.h
-index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e83dabd22 100644
+index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..7eb7f3d9751574ac354f0bccc29ee36f00e00b76 100644
 --- a/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.h
 +++ b/pcsx2/GS/Renderers/OpenGL/GSDeviceOGL.h
 @@ -4,6 +4,7 @@
@@ -23799,15 +25132,55 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	std::unique_ptr<GLStreamBuffer> m_texture_upload_buffer;
  
  	std::unique_ptr<GLStreamBuffer> m_vertex_stream_buffer;
-@@ -237,6 +292,7 @@ private:
+@@ -236,13 +291,16 @@ private:
+ 
  	struct
  	{
++		std::string glsl;
  		GLProgram ps[NUM_INTERLACE_SHADERS]; // program object
 +		GLProgram fields[3]; ///< ARMSX2_GS_FIELDS: rebuild, rebuild and copy the newest field, weave. Made only with the switch
  	} m_interlace;
  
  	struct
-@@ -283,6 +339,14 @@ private:
+ 	{
+ 		std::string vs;
+-		std::vector<GLProgram> ps; // program object
++		std::string glsl; ///< the source all of them come from
++		std::vector<GLProgram> ps; // program object, see GetConvertProgram
+ 		GLuint ln = 0; // sampler object
+ 		GLuint pt = 0; // sampler object
+ 		GSDepthStencilOGL* dss = nullptr;
+@@ -251,15 +309,27 @@ private:
+ 
+ 	GLProgram& GetConvertProgram(ShaderConvertSelector shader)
+ 	{
+-		return m_convert.ps[shader.Index()];
++		GLProgram& prog = m_convert.ps[shader.Index()];
++		if (!prog.IsValid()) [[unlikely]]
++			CompileConvertProgram(shader.Index());
++		return prog;
+ 	}
+ 
+ 	GLProgram& GetConvertProgram(ShaderConvert shader)
+ 	{
+-		return m_convert.ps[ShaderConvertSelector(shader).Index()];
++		return GetConvertProgram(ShaderConvertSelector(shader));
+ 	}
+ 
++	/// Programs of the renderer's own are compiled when they are first used.
++	bool GetSharedProgram(GLProgram* prog, const std::string_view vs, const std::string_view ps);
++	void CompileConvertProgram(u32 i);
++	GLProgram& GetPresentProgram(PresentShader shader);
++	GLProgram& GetInterlaceProgram(ShaderInterlace shader);
++	GLProgram& GetPrimIDProgram(SetDATM datm);
++
+ 	GLProgram m_present[static_cast<int>(PresentShader::Count)];
++	std::string m_present_vs;
++	std::string m_present_glsl;
+ 
+ 	struct
+ 	{
+@@ -283,6 +353,14 @@ private:
  		GLProgram sharpen_ps;
  	} m_cas;
  
@@ -23822,7 +25195,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	struct
  	{
  		GLProgram ps;
-@@ -292,6 +356,70 @@ private:
+@@ -292,6 +370,70 @@ private:
  	GLuint m_ps_ss[1 << 8];
  	GSDepthStencilOGL* m_om_dss[1 << 5] = {};
  	std::unordered_map<ProgramSelector, GLProgram, ProgramSelectorHash> m_programs;
@@ -23893,7 +25266,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	GLShaderCache m_shader_cache;
  
  	GLuint m_palette_ss = 0;
-@@ -315,6 +443,13 @@ private:
+@@ -315,6 +457,13 @@ private:
  
  	GSHWDrawConfig::VSConstantBuffer m_vs_cb_cache;
  	GSHWDrawConfig::PSConstantBuffer m_ps_cb_cache;
@@ -23907,7 +25280,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	GSHWDrawConfig::VSPushConstants m_vs_pc_cache;
  
  	std::string m_shader_tfx_vgs;
-@@ -341,6 +476,9 @@ private:
+@@ -341,6 +490,9 @@ private:
  	void DoMerge(GSTexture* sTex[3], GSVector4* sRect, GSTexture* dTex, GSVector4* dRect, const MergeTopBand* top_band, const GSRegPMODE& PMODE, const GSRegEXTBUF& EXTBUF, u32 c, const Filter filter) override;
  	void DoInterlace(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect, ShaderInterlace shader, Filter filter, const InterlaceConstantBuffer& cb) override;
  
@@ -23917,7 +25290,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	bool CompileFXAAProgram();
  	void DoFXAA(GSTexture* sTex, GSTexture* dTex) override;
  
-@@ -380,9 +518,15 @@ private:
+@@ -380,9 +532,15 @@ private:
  	void OMAttachDsAsRt(GSTexture* ds_as_rt = nullptr);
  	void OMAttachDs(GSTexture* ds = nullptr);
  	void OMSetFBO(GLuint fbo);
@@ -23933,7 +25306,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	void SetIndexBuffer(std::unique_ptr<GLStreamBuffer>& buffer, const void* index, size_t count);
  
  protected:
-@@ -454,7 +598,8 @@ public:
+@@ -454,7 +612,8 @@ public:
  	void BlitRect(GSTexture* sTex, const GSVector4i& r, const GSVector2i& dsize, bool at_origin, Filter filter);
  
  	void DoStretchRect(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect, const GLProgram& ps, Filter filter);
@@ -23943,7 +25316,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	void PresentRect(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect, PresentShader shader, float shaderTime, Filter filter) override;
  	void DoUpdateCLUTTexture(GSTexture* sTex, float sScale, u32 offsetX, u32 offsetY, GSTexture* dTex, u32 dOffset, u32 dSize) override;
  	void DoConvertToIndexedTexture(GSTexture* sTex, float sScale, u32 offsetX, u32 offsetY, u32 SBW, u32 SPSM, GSTexture* dTex, u32 DBW, u32 DPSM) override;
-@@ -463,7 +608,18 @@ public:
+@@ -463,7 +622,18 @@ public:
  	void DoDrawMultiStretchRects(const MultiStretchRect* rects, u32 num_rects, GSTexture* dTex, ShaderConvertSelector shader) override;
  	void DoMultiStretchRects(const MultiStretchRect* rects, u32 num_rects, const GSVector2& ds);
  
@@ -23962,7 +25335,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	void FeedbackCopyAndBind(const GSHWDrawConfig& config,
  		GSTexture* rt, GSTexture* rt_clone, GSTexture* ds, GSTexture* ds_clone, const GSVector4i& copyarea);
  	void FeedbackCopyAndBind(const GSHWDrawConfig& config,
-@@ -485,6 +641,9 @@ public:
+@@ -485,6 +655,9 @@ public:
  	void VSSetIndexBuffer(const void* index, size_t count);
  
  	void PSSetShaderResource(int i, GSTexture* sr);
@@ -23972,7 +25345,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  	void PSSetSamplerState(GLuint ss);
  	void ClearSamplerCache() override;
  
-@@ -494,6 +653,7 @@ public:
+@@ -494,6 +667,7 @@ public:
  	void OMSetRenderTargets(GSTexture* rt, GSTexture* ds_as_rt, GSTexture* ds, const GSVector4i* scissor = nullptr);
  	void OMSetColorMaskState(OMColorMaskSelector sel = OMColorMaskSelector());
  	void OMUnbindTexture(GSTextureOGL* tex);
@@ -23980,7 +25353,7 @@ index 9fa80cf889d60d1642159b1f6bb80689ab9d1d09..f3f85289a3f8d14febdb4543ed42457e
  
  	void SetViewport(const GSVector2i& viewport);
  	void SetScissor(const GSVector4i& scissor);
-@@ -507,7 +667,8 @@ public:
+@@ -507,7 +681,8 @@ public:
  	GLuint CreateSampler(PSSamplerSelector sel);
  	GSDepthStencilOGL* CreateDepthStencil(OMDepthStencilSelector dssel);
  
@@ -27188,7 +28561,7 @@ index 57e3822f877b0c9f39dfc5abc0f69fbf28b38a9f..6dbf642d26bf8e6fe4b3f1394983ab66
  	// (Lockstep) the request is kept and the EE makes it when its handoff returns, in Threaded it is an
 diff --git a/pcsx2/IopThread/IopBindRetry.h b/pcsx2/IopThread/IopBindRetry.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e8a2bb684b2cd6e8b7085b7f2afa8de69fa93cf
+index 0000000000000000000000000000000000000000..2979d2a3f19c4f6f4a51d76c9588da020e66ea23
 --- /dev/null
 +++ b/pcsx2/IopThread/IopBindRetry.h
 @@ -0,0 +1,191 @@
@@ -36020,7 +37393,7 @@ index 0000000000000000000000000000000000000000..a351dedecf01b8ce1c4d9e4a9cbbd1a0
 +} // namespace ReadTickets
 diff --git a/pcsx2/RepeatWitness.h b/pcsx2/RepeatWitness.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..d26f477ade2337b582bd8e4ee3c91a58a6b9c352
+index 0000000000000000000000000000000000000000..e5ed0b28a1b9c7622ece8efa7d5254b0a296fd86
 --- /dev/null
 +++ b/pcsx2/RepeatWitness.h
 @@ -0,0 +1,169 @@
@@ -57884,7 +59257,7 @@ index 0000000000000000000000000000000000000000..189d90c5dcc0d4b4509e0fb4a91c0cc5
 +#include "arm64/Vu0Pair-arm64.inl"
 diff --git a/pcsx2/arm64/Vu0Kernel-arm64.h b/pcsx2/arm64/Vu0Kernel-arm64.h
 new file mode 100755
-index 0000000000000000000000000000000000000000..f008104c35b090a4dabf9e241bf5b6348747f862
+index 0000000000000000000000000000000000000000..c3c4c1af31be022d9d4625f28974976388932938
 --- /dev/null
 +++ b/pcsx2/arm64/Vu0Kernel-arm64.h
 @@ -0,0 +1,181 @@
@@ -77484,7 +78857,7 @@ index 0000000000000000000000000000000000000000..c4f8a4e624bd4f2bf6d2f3244531d9ca
 +	EXPECT_EQ(0u, b.binds.WaitingWords());
 +}
 diff --git a/tests/ctest/core/iop_lag_rules_tests.cpp b/tests/ctest/core/iop_lag_rules_tests.cpp
-index 2c833ac714467e2d77097a3b5cb1d36f71b4a374..d7721e623a89a2bdfc048a09dda656493d5d7b80 100644
+index 2c833ac714467e2d77097a3b5cb1d36f71b4a374..5d1d490ede8a0b07002dfffc2d628f247c93d488 100644
 --- a/tests/ctest/core/iop_lag_rules_tests.cpp
 +++ b/tests/ctest/core/iop_lag_rules_tests.cpp
 @@ -6,12 +6,26 @@
