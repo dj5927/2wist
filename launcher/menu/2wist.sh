@@ -39,7 +39,10 @@ run() { # wait again when a signal interrupted the waiting
 while [ -z "$quit" ]; do
 	rm -f "$C"
 	run "$M/2wist-menu" "$C" </dev/null 2>"$L/menu.log"
-	[ $? = 11 ] && [ -z "$quit" ] || break
+	r=$?
+	# Just updated, or a new version whose list showed no picture: the tile starts the new one or brings the old one back
+	if [ -z "$quit" ] && [ -f "$TWIST_HOME/updates/pending" ] && [ -f "$TWIST_TILE" ]; then rm -f "$C"; exec sh "$TWIST_TILE"; fi
+	[ $r = 11 ] && [ -z "$quit" ] || break
 	# A game that died with the lower panel dark leaves a note of how bright it was
 	if [ -f /run/2wist-dark ]; then while read -r n; do echo 0 >"/sys/class/backlight/$n/bl_power"; done </run/2wist-dark 2>/dev/null; rm -f /run/2wist-dark; fi
 	if [ -f /run/2wist-backlight ]; then { read -r n v; [ -n "$v" ] && echo "$v" >"/sys/class/backlight/$n/brightness"; } </run/2wist-backlight; rm -f /run/2wist-backlight; fi

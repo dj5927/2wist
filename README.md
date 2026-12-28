@@ -3,7 +3,7 @@
 <p align="center"><img src="assets/banner.svg" width="100%" alt="2wist, a PS2 emulator for the RG DS series, in development"></p>
 
 <p align="center">
-  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-0.1.0-FF4562" alt="release: 0.1.0"></a>
+  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/release-0.1.1-FF4562" alt="release: 0.1.1"></a>
   <a href="https://github.com/ievy3/2wist/releases"><img src="https://img.shields.io/github/downloads/ievy3/2wist/total?label=downloads&amp;color=7C62BE&amp;cacheSeconds=3600" alt="downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-2A1A52" alt="license: GPL-3.0-or-later"></a>
 </p>
@@ -12,9 +12,9 @@
 
 <p align="center"><sub>Independent project, not affiliated with Sony Interactive Entertainment or Anbernic. No games and no BIOS are included.</sub></p>
 
-<p align="center"><strong>0.1.0</strong> · test version for the RG DS · tested on BananaOS 0.8.1</p>
+<p align="center"><strong>0.1.1</strong> · test version for the RG DS · tested on BananaOS 0.8.1</p>
 
-<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.0/2wist-v0.1.0-BananaOS-RG-DS.zip"><strong>Download</strong></a> · <a href="#install">Install</a> · <a href="docs/guide.md">User guide</a> · <a href="docs/releases/v0.1.0.md">Release notes</a></p>
+<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.1/2wist-v0.1.1-BananaOS-RG-DS.zip"><strong>Download</strong></a> · <a href="#install">Install</a> · <a href="docs/guide.md">User guide</a> · <a href="docs/releases/v0.1.1.md">Release notes</a></p>
 
 <p align="center">
   <a href="assets/screenshots/v0.1.0/en/list.png"><img src="assets/screenshots/v0.1.0/en/list.png" width="46%" alt="Game library with the cover on the upper screen"></a>
@@ -53,19 +53,20 @@
 - **Controls that fit the handheld.** Button layout, stick calibration, dead zone, right stick sensitivity and a camera on the buttons.
 - **Search in your own script.** Korean initial consonants, Chinese pinyin and zhuyin included.
 - **Ten languages and three themes.** Navy, light and black. The language follows BananaOS or is set by hand.
+- **Updates from the settings.** 2wist tells you when there is a new version. It installs only signed files and only when you start it, keeps saves and settings, and brings the old version back if the new one does not start.
 - **Easy on the battery and the panels.** The screens go dark after 5 minutes without input while the game goes on. The time can be changed or turned off.
 - **A core and a graphics driver tuned for the RG DS.** The core is based on [ARMSX2](https://github.com/ARMSX2/ARMSX2), an ARM64 port of [PCSX2](https://github.com/PCSX2/pcsx2). The driver is [Mesa](https://mesa3d.org) Panfrost with our changes, used only by 2wist. The driver of the system stays as it is.
 
 ## Install
 
-1. Download [`2wist-v0.1.0-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.0/2wist-v0.1.0-BananaOS-RG-DS.zip). Turn the handheld off and take out SD card 1.
+1. Download [`2wist-v0.1.1-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.1/2wist-v0.1.1-BananaOS-RG-DS.zip). Turn the handheld off and take out SD card 1.
 2. Open the **data partition** of card 1 on a PC. It is the one with the folders `roms` and `banana`. Copy the folders `2wist` and `store` from the ZIP to the top of it and merge them with what is there.
 3. Put your BIOS (`.bin`) into `roms/ps2/bios` and your games into `roms/ps2`, on card 1 or 2. CHD, ISO, CSO, BIN and IMG work.
 4. Put the card back, turn the handheld on and open **Apps → 2wist**. If it is not there, restart the handheld.
 
 > **Already have a `2wist` folder?** Do not delete it, your saves are in it. Back it up and copy over it.
 
-<details><summary>Check the file · SHA-256</summary><code>f255ab558aedabb3230d98985f71ea248a1688fe88d2f1b728570aeecae41811</code></details>
+<details><summary>Check the file · SHA-256</summary><code>43e4222147c95a852cc9b83deff495166854132aa8df40983bb8260a01de7374</code></details>
 
 ## Controls
 
@@ -101,6 +102,6 @@ Thank you to everyone above. Please report problems with 2wist [here](https://gi
 
 2wist is free software under the [GNU GPL, version 3 or later](LICENSE). Parts by others keep their own licenses: [Parts by others](THIRD_PARTY.md).
 
-[Build](docs/build.md) · [Core changes](core) · [Driver changes](drivers/mesa) · [Launcher](launcher) · [Source archive](https://github.com/ievy3/2wist/releases/download/v0.1.0/2wist-v0.1.0-source.tar.xz) · [Parts by others](THIRD_PARTY.md)
+[Build](docs/build.md) · [Core changes](core) · [Driver changes](drivers/mesa) · [Launcher](launcher) · [Source archive](https://github.com/ievy3/2wist/releases/download/v0.1.1/2wist-v0.1.1-source.tar.xz) · [Parts by others](THIRD_PARTY.md)
 
 <sub>PlayStation and PS2 are trademarks of Sony Interactive Entertainment.</sub>

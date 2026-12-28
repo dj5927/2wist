@@ -8,7 +8,7 @@ enum key { K_UP, K_DOWN, K_LEFT, K_RIGHT, K_A, K_B, K_X, K_Y, K_L, K_R, K_START,
 enum { ACT_NONE, ACT_PLAY, ACT_QUIT };
 enum { TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP };
 enum { UPPER = 1, LOWER = 2 };
-enum { MENU_FDS = 4 };
+enum { MENU_FDS = 5 };
 
 // home = the player's folder (/data/2wist), app = folder with assets/ and fonts/, root = put in front of /data and /run (PC preview; "" on a handheld)
 int menu_open(const char *home, const char *app, const char *root);
@@ -35,4 +35,5 @@ int menu_launch_slot(void);
 void menu_launch_error(canvas *c);
 int played_add(const char *path, long seconds, double ago);             // more play time for a game that was started `ago` seconds before now. Needs menu_home()
 void menu_home(const char *home);
+void update_shown(void);                                                // the first picture is on the panel: a new version has proved itself
 #endif

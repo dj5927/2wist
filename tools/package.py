@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pack the results of a build into the ZIP for the handheld. Usage: package.py <work folder> [output folder]
 Never packs a game, a BIOS, a cover, a save or a setting of a player."""
-import hashlib, re, sys, zipfile
+import ast, hashlib, re, sys, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +29,16 @@ def notices(work):
             + "".join(f"\n{line}\n" + "\n".join(n) + f"\n{line}\n{t}\n" for n, t in out)).encode("utf8")
 
 
+def constant(source, name):
+    """The value of a constant in update.py, without running it."""
+    for n in ast.parse(source).body:
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == name: return ast.literal_eval(n.value)
+    raise SystemExit(f"update.py has no {name}")
+
+
+def release_keys(source): return constant(source, "KEYS")
+
+
 def files(work):
     r = {}
     def add(name, path): r[name] = Path(path).read_bytes()
@@ -40,10 +50,13 @@ def files(work):
     add("2wist/LICENSE.txt", ROOT / "LICENSE"); r["2wist/NOTICES.txt"] = notices(work)
     add("2wist/INSTALL.txt", ROOT / "docs/INSTALL.txt"); add("2wist/INSTALL.ko.txt", ROOT / "docs/INSTALL.ko.txt")
     r["2wist/VERSION"] = (VERSION + "\n").encode()
-    # Some unpackers drop the executable bits.
-    tile = (ROOT / "device/tile/2wist.sh").read_bytes(); assert tile.endswith(b"exec sh /data/2wist/menu/2wist.sh\n")
-    r["store/tiles/2wist.sh"] = tile.replace(b"exec sh ", b"for f in /data/2wist/app/2wist /data/2wist/menu/2wist-menu /data/2wist/menu/2wist-id; do\n"
-        b'\t[ -x "$f" ] || chmod 755 "$f" || exit 1\ndone\nexec sh ')
+    keys = release_keys(r["2wist/menu/update.py"])
+    if len(set(keys)) != 2 or any(not re.fullmatch("[0-9a-f]{64}", k) for k in keys): raise SystemExit("update.py needs two public keys, see docs/release-signing.md")
+    parts = constant(r["2wist/menu/update.py"], "PARTS"); own = [n[6:] for n in r if n.startswith("2wist/")]
+    if {n.split("/")[0] for n in own} | {"FILES.txt"} != set(parts): raise SystemExit("The parts of the release and PARTS in update.py differ")
+    if " ".join(parts) + ";" not in (ROOT / "device/tile/2wist.sh").read_text(encoding="utf8"): raise SystemExit("The tile does not know the same parts as update.py")
+    r["2wist/FILES.txt"] = "".join(f"{hashlib.sha256(r['2wist/' + n]).hexdigest()}  {n}\n" for n in sorted(own)).encode()      # checked by update.py
+    add("store/tiles/2wist.sh", ROOT / "device/tile/2wist.sh")
     for kind in ("box", "label"): add(f"store/tiles/media/{kind}/2wist.png", ROOT / "device/tile/2wist.png")
     return r
 
@@ -63,4 +76,4 @@ def main():
     print(hashlib.sha256(target.read_bytes()).hexdigest(), target.name, target.stat().st_size, len(r), "files")
 
 
-main()
+if __name__ == "__main__": main()

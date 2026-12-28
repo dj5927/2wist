@@ -3,7 +3,7 @@
 <p align="center"><img src="assets/banner.svg" width="100%" alt="2wist, RG DS 시리즈용 PS2 에뮬레이터, 개발 중"></p>
 
 <p align="center">
-  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/릴리즈-0.1.0-FF4562" alt="릴리즈: 0.1.0"></a>
+  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/릴리즈-0.1.1-FF4562" alt="릴리즈: 0.1.1"></a>
   <a href="https://github.com/ievy3/2wist/releases"><img src="https://img.shields.io/github/downloads/ievy3/2wist/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=7C62BE&amp;cacheSeconds=3600" alt="다운로드"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/라이선스-GPL--3.0--or--later-2A1A52" alt="라이선스: GPL-3.0-or-later"></a>
 </p>
@@ -12,9 +12,9 @@
 
 <p align="center"><sub>Sony Interactive Entertainment, Anbernic과 관계없는 독립 프로젝트입니다. 게임과 BIOS는 들어 있지 않습니다.</sub></p>
 
-<p align="center"><strong>0.1.0</strong> · RG DS용 시험판 · BananaOS 0.8.1에서 시험</p>
+<p align="center"><strong>0.1.1</strong> · RG DS용 시험판 · BananaOS 0.8.1에서 시험</p>
 
-<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.0/2wist-v0.1.0-BananaOS-RG-DS.zip"><strong>내려받기</strong></a> · <a href="#설치">설치 방법</a> · <a href="docs/guide.ko.md">사용 설명서</a> · <a href="docs/releases/v0.1.0.ko.md">배포 안내</a></p>
+<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.1/2wist-v0.1.1-BananaOS-RG-DS.zip"><strong>내려받기</strong></a> · <a href="#설치">설치 방법</a> · <a href="docs/guide.ko.md">사용 설명서</a> · <a href="docs/releases/v0.1.1.ko.md">배포 안내</a></p>
 
 <p align="center">
   <a href="assets/screenshots/v0.1.0/ko/list.png"><img src="assets/screenshots/v0.1.0/ko/list.png" width="46%" alt="위 화면에 표지가 나오는 게임 목록"></a>
@@ -53,19 +53,20 @@
 - **기기에 맞춘 조작.** 버튼 배치, 스틱 보정, 데드존, 오른쪽 스틱 감도, 버튼으로 시점 조작을 설정할 수 있습니다.
 - **초성 검색.** 한글 초성은 물론 중국어 병음과 주음으로도 찾습니다.
 - **10개 언어와 테마 3종.** 남색, 밝은색, 검정. 언어는 BananaOS를 따르거나 직접 고릅니다.
+- **설정에서 바로 업데이트.** 새 버전이 나오면 알려 줍니다. 직접 시작할 때만, 서명된 파일만 설치합니다. 세이브와 설정은 그대로 두고, 새 버전이 시작되지 않으면 이전 버전으로 되돌립니다.
 - **화면 자동 끄기.** 5분 동안 입력이 없으면 화면 불빛만 끄고 게임은 계속됩니다. 시간을 바꾸거나 끌 수 있습니다.
 - **RG DS에 맞춘 코어와 그래픽 드라이버.** 코어는 [PCSX2](https://github.com/PCSX2/pcsx2)의 ARM64 이식판인 [ARMSX2](https://github.com/ARMSX2/ARMSX2)를 바탕으로 합니다. 드라이버는 [Mesa](https://mesa3d.org) Panfrost를 고친 것으로 2wist만 사용하며, 시스템 드라이버는 그대로 둡니다.
 
 ## 설치
 
-1. [`2wist-v0.1.0-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.0/2wist-v0.1.0-BananaOS-RG-DS.zip)을 받으세요. 기기 전원을 끄고 SD카드 1을 꺼냅니다.
+1. [`2wist-v0.1.1-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.1/2wist-v0.1.1-BananaOS-RG-DS.zip)을 받으세요. 기기 전원을 끄고 SD카드 1을 꺼냅니다.
 2. PC에서 카드 1의 **데이터 영역**을 엽니다. `roms`와 `banana` 폴더가 있는 곳입니다. ZIP 안의 `2wist`와 `store` 폴더를 맨 위에 복사해 기존 폴더와 합치세요.
 3. BIOS(`.bin`)는 `roms/ps2/bios`에, 게임은 `roms/ps2`에 넣습니다. 카드 1과 2 어느 쪽이든 됩니다. CHD, ISO, CSO, BIN, IMG를 읽습니다.
 4. 카드를 다시 넣고 전원을 켠 뒤 **앱 → 2wist**를 엽니다. 보이지 않으면 기기를 다시 시작하세요.
 
 > **이미 `2wist` 폴더가 있나요?** 세이브가 들어 있으니 지우지 마세요. 백업한 뒤 그 위에 덮어쓰세요.
 
-<details><summary>파일 확인 · SHA-256</summary><code>f255ab558aedabb3230d98985f71ea248a1688fe88d2f1b728570aeecae41811</code></details>
+<details><summary>파일 확인 · SHA-256</summary><code>43e4222147c95a852cc9b83deff495166854132aa8df40983bb8260a01de7374</code></details>
 
 ## 기본 조작
 
@@ -101,6 +102,6 @@
 
 2wist는 [GNU GPL 3판 이상](LICENSE)을 따르는 자유 소프트웨어입니다. 외부 구성 요소는 각자의 라이선스를 따릅니다. [다른 사람이 만든 부분](THIRD_PARTY.md)을 보세요.
 
-[빌드](docs/build.md) · [코어 변경](core) · [드라이버 변경](drivers/mesa) · [실행기](launcher) · [소스 묶음](https://github.com/ievy3/2wist/releases/download/v0.1.0/2wist-v0.1.0-source.tar.xz) · [다른 사람이 만든 부분](THIRD_PARTY.md)
+[빌드](docs/build.md) · [코어 변경](core) · [드라이버 변경](drivers/mesa) · [실행기](launcher) · [소스 묶음](https://github.com/ievy3/2wist/releases/download/v0.1.1/2wist-v0.1.1-source.tar.xz) · [다른 사람이 만든 부분](THIRD_PARTY.md)
 
 <sub>PlayStation과 PS2는 Sony Interactive Entertainment의 상표입니다.</sub>

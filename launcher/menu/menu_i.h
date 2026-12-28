@@ -25,7 +25,7 @@ enum word { W_LIBRARY, W_RECENT, W_FAVORITES, W_GAMES, W_GAME, W_PLAY, W_BACK, W
     W_NO_MATCH, W_NO_RECENT, W_NO_RECENT2, W_NO_FAV, W_NO_FAV2, W_NO_GAMES, W_NO_GAMES2,
     W_MISSING, W_ALL_THERE, W_READING, W_GETTING, W_GOT, W_GOT_SOME, W_GOT_NONE, W_NO_NET, W_NO_CURL, W_NO_ROOM, W_ASK1, W_ASK2, W_ASK3, W_ASK4,
     W_GAME_SET, W_OPEN, W_THIS_GAME, W_ALL_GAMES, W_EDIT_ALL, W_EDIT_GAME, W_FOLLOW,
-    W_SEARCH_HINT, W_CLEAR_SEARCH, W_TRY_AGAIN, W_REMOVE_FAV, W_EDIT_QUERY, W_RESET_QUERY, W_APPLIES, W_SYSTEM_LANG, W_MANAGE, W_SAVE_NAME, W_CHECK, WORDS };
+    W_SEARCH_HINT, W_CLEAR_SEARCH, W_TRY_AGAIN, W_REMOVE_FAV, W_EDIT_QUERY, W_RESET_QUERY, W_APPLIES, W_SYSTEM_LANG, W_MANAGE, W_SAVE_NAME, W_CHECK, W_UPDATE, W_INSTALL, W_RESTORE, WORDS };
 const char *say(enum word w);
 const char *ui_language_name(int id);
 
@@ -89,6 +89,25 @@ int fetch_start(void);                                                  // every
 void fetch_stop(void);
 int fetch_fd(void);
 int fetch_read(void);                                                   // 1 = something changed
+
+// ---------------------------------------------------------------- updates of 2wist (update.c, update_page.c, update.py)
+enum update_state { UPDATE_OFF, UPDATE_CHECK, UPDATE_FOUND, UPDATE_CURRENT, UPDATE_GET, UPDATE_VERIFY, UPDATE_INSTALL, UPDATE_RESTART, UPDATE_ERROR };
+extern struct update {
+    enum update_state state; int percent, quiet, back, undone;          // quiet = the check came by itself; back = the older version is being restored; undone = a new version did not start
+    char now[24], old[24], tag[24], size[24], sha[72], why[24];         // versions without v, the tag with it; empty = none
+} update;
+void update_open(void);
+int update_busy(void);
+int update_check(int automatic);                                        // asks GitHub, never installs
+int update_install(void);
+int update_restore(void);
+void update_stop(void);                                                 // what has been downloaded stays and is gone on with next time
+int update_fd(void);
+int update_read(void);                                                  // 1 = something changed
+void update_seen(void);
+const char *update_error(void);
+void update_top(canvas *c, int row, int restore);
+void update_progress(canvas *c);
 
 // ---------------------------------------------------------------- the upper panel (upper.c)
 struct game *chosen(void);

@@ -2,7 +2,7 @@
 
 # 2wist user guide
 
-For version 0.1.0 · [Install](../README.md#install) · [Release notes](releases/v0.1.0.md)
+For version 0.1.1 · [Install](../README.md#install) · [Release notes](releases/v0.1.1.md)
 
 [First start](#first-start) · [Game list](#game-list) · [During a game](#during-a-game) · [Settings](#settings) · [Sticks and buttons](#sticks-and-buttons) · [Covers](#covers) · [Saves and backup](#saves-and-backup) · [Troubleshooting](#troubleshooting)
 
@@ -100,7 +100,9 @@ No covers are included.
 
 Copy the whole `2wist` folder to keep everything. Save in the game itself as well, not only in slots: slots may stop working with a later version, memory cards are the safer place.
 
-**Update:** copy the new `2wist` and `store` folders over the old ones. Do not delete the old `2wist` folder.
+**Update:** open **Settings → Update** and press A on the new version. It installs only signed releases, keeps saves and settings, and can go back to the previous version. The list looks for a new version on GitHub by itself when Wi-Fi is on; this can be switched off there. Version 0.1.0 does not have this. From 0.1.0, or to update by hand: copy the new `2wist` and `store` folders over the old ones. Do not delete the old `2wist` folder.
+
+<p align="center"><img src="../assets/screenshots/v0.1.1/en/update.png" width="46%" alt="Update page: the installed and the new version, and going back to the previous one"></p>
 
 **Uninstall:** back up your saves, then delete `2wist`, `store/tiles/2wist.sh` and `2wist.png` in `store/tiles/media/box` and `store/tiles/media/label`.
 

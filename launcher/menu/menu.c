@@ -33,7 +33,7 @@ int theme; double now_s;
 
 enum { ROWS = 9 };
 enum { TAB_LIBRARY, TAB_RECENT, TAB_FAVORITES, TABS };
-enum { AT_LIST, AT_SEARCH, AT_SETTINGS, AT_ASK, AT_GAME, AT_BIOS, AT_RESUME, AT_MANAGE, AT_RENAME, AT_DELETE };                       // AT_ASK = before the very first cover: where the numbers go
+enum { AT_LIST, AT_SEARCH, AT_SETTINGS, AT_ASK, AT_GAME, AT_BIOS, AT_UPDATE, AT_RESUME, AT_MANAGE, AT_RENAME, AT_DELETE };                       // AT_ASK = before the very first cover: where the numbers go
 
 static int at, tab, sel, top, dirty;                                    // sel = place in view[], top = first row on the panel
 static int *view, n_view;                                               // the games of this tab, after the search
@@ -43,6 +43,7 @@ static int alternate_layout;
 static int filtered;
 static char g_path[1024];                                               // the game whose settings are open
 static int s_row, ask_auto;                                             // row in the settings; ask_auto = the question came from the switch, not from "Get covers"
+static int auto_update = 1, update_asked, u_row, u_sure;                 // u_... = the update page: its row, and "restore" was pressed once
 static int wifi_now, helpers, auto_done;                                // helpers: 0 = not yet, 1 = numbers are being read, 2 = all known
 
 // ---------------------------------------------------------------- the list on the screen
@@ -73,7 +74,7 @@ static void sort_again(void) {                                          // title
 static int language_pref;
 static void state_save(void) {
     char b[sizeof menu_cfg] = "";
-    snprintf(b, sizeof b, "theme=%s\nlanguage=%s\ntitles=%s\ncovers=%s\ntold=%d\ntab=%d\ngame=%s\n", T->name, ui_language_code(language_pref), by_file ? "file" : "disc", auto_covers ? "auto" : "ask", told_covers, tab, keep());
+    snprintf(b, sizeof b, "theme=%s\nlanguage=%s\ntitles=%s\ncovers=%s\nupdates=%s\ntold=%d\ntab=%d\ngame=%s\n", T->name, ui_language_code(language_pref), by_file ? "file" : "disc", auto_covers ? "auto" : "ask", auto_update ? "auto" : "ask", told_covers, tab, keep());
     if (strcmp(b, menu_cfg)) { memcpy(menu_cfg, b, sizeof menu_cfg); save_later(SAVE_CFG); }
 }
 void menu_home(const char *h) { snprintf(home, sizeof home, "%s", h); }
@@ -84,19 +85,20 @@ int menu_open(const char *h, const char *a, const char *r) {
     char f1[400], f2[400]; snprintf(f1, sizeof f1, "%s/fonts", home); snprintf(f2, sizeof f2, "%s/fonts", app);
     const char *dirs[2] = {f1, f2};
     if (!fonts_open(dirs, 2)) { fprintf(stderr, "2wist-menu: no font in %s or %s\n", f1, f2); return 0; }
-    struct list c = {0}; list_load(&c, "menu.cfg"); language_pref = SYSTEM_LANG; by_file = auto_covers = told_covers = 0;
+    struct list c = {0}; list_load(&c, "menu.cfg"); language_pref = SYSTEM_LANG; by_file = auto_covers = told_covers = 0; auto_update = 1;
     for (int i = 0; i < c.n; i++) {
         const char *l = c.s[i];
         if (!strncmp(l, "theme=", 6)) for (int k = 0; k < THEMES; k++) if (!strcmp(l + 6, themes[k].name)) theme = k;
         if (!strncmp(l, "language=", 9)) language_pref = ui_language_id(l + 9);
         if (!strcmp(l, "titles=file")) by_file = 1;
         if (!strcmp(l, "covers=auto")) auto_covers = 1;
+        if (!strcmp(l, "updates=ask")) auto_update = 0;
         if (!strcmp(l, "told=1")) told_covers = 1;
         if (!strncmp(l, "tab=", 4)) { tab = atoi(l + 4); if (tab < 0 || tab >= TABS) tab = 0; }
         if (!strncmp(l, "game=", 5)) snprintf(last_game, sizeof last_game, "%s", l + 5);
     }
     ui_select_language(language_pref, root);
-    list_free(&c); screen_off_read(); data_open(); build_view(last_game); return 1;
+    list_free(&c); update_open(); screen_off_read(); data_open(); build_view(last_game); return 1;
 }
 static int s_rows(void);
 // The page that asks for a BIOS stays until B, or until a good file is there: then the game starts by itself
@@ -142,7 +144,7 @@ double menu_screen_off(void) { return screen_off; }
 static void screen_off_read(void) { char p[400]; struct gfile *f = malloc(sizeof *f); if (!f) return; snprintf(p, sizeof p, "%s/global.cfg", home); gfile_load(f, p); screen_off = gopt_screen_off(f); free(f); }
 int menu_dirty(void) {
     static int had_guide;
-    int guide=at>=AT_MANAGE || at==AT_RESUME || at==AT_GAME || at==AT_SETTINGS || at==AT_ASK || at==AT_BIOS;
+    int guide=at>=AT_MANAGE || at==AT_RESUME || at==AT_GAME || at==AT_SETTINGS || at==AT_ASK || at==AT_BIOS || at==AT_UPDATE;
     if ((dirty & LOWER) && (guide || had_guide)) dirty |= UPPER;
     had_guide=guide;
     int d=dirty; dirty=0; return d;
@@ -165,7 +167,7 @@ int menu_choice(const char *file) {
 void menu_time(double t) { now_s = t; }
 void menu_helpers(void) { if (!helpers) helpers = 1; }
 int menu_fds(struct pollfd *p) {
-    int n = 0, f[MENU_FDS] = {cover_fd(), ids_fd(), fetch_fd(), saves_fd()};
+    int n = 0, f[MENU_FDS] = {cover_fd(), ids_fd(), fetch_fd(), saves_fd(), update_fd()};
     for (int i = 0; i < MENU_FDS; i++) if (f[i] >= 0) p[n++] = (struct pollfd){f[i], POLLIN, 0};
     return n;
 }
@@ -174,8 +176,10 @@ void menu_events(void) {
     upper_answer();
     if (ids_fd() >= 0) { int i = ids_read(); if (i >= 0) { dirty |= LOWER; if (chosen() == &games[i]) upper_change(0); } }
     if (fetch_fd() >= 0 && fetch_read()) cover_news();
+    if (update_fd() >= 0 && update_read()) dirty |= LOWER;
 }
 static void helpers_step(void) {
+    if (auto_update && !update_asked && helpers && wifi_now > 0 && *update.now) { update_asked = 1; update_check(1); }
     if (helpers == 1 && !ids_step(n_view ? view[sel] : 0)) { helpers = 2; sort_again(); if (at == AT_SETTINGS) dirty |= LOWER; }
     if (helpers == 2 && auto_covers && told_covers && !auto_done && wifi_now > 0) { auto_done = 1; if (fetch_start()) dirty |= LOWER; }
 }
@@ -195,6 +199,7 @@ static int bios_tick(double *w) {
 }
 int menu_tick(double *wake) {
     double w = -1; saves_step();
+    if (update.state == UPDATE_RESTART && update_fd() < 0) { state_save(); saves_finish(); return ACT_QUIT; }        // 2wist.sh goes on with the new version
     if (at == AT_BIOS && !upper_playing()) { int a = bios_tick(&w); if (a != ACT_NONE) return a; }
     if (told.until > 0) { if (now_s >= told.until) { told.until = 0; dirty |= UPPER; } else if (w < 0 || told.until < w) w = told.until; }
     if (upper_tick(&w)) dirty |= UPPER;
@@ -214,7 +219,7 @@ static int play(void) {
     if (at!=AT_RESUME && resume_begin(g->path)) {
         at=AT_RESUME; dirty|=UPPER|LOWER; return ACT_NONE;
     }
-    ids_stop(); fetch_stop();
+    ids_stop(); fetch_stop(); update_stop();
     int i = list_find(&recents, g->path); if (i >= 0) list_drop(&recents, i);
     list_add(&recents, g->path);
     if (recents.n > 1) { char *s = recents.s[recents.n - 1]; memmove(recents.s + 1, recents.s, (recents.n - 1) * sizeof *recents.s); recents.s[0] = s; }
@@ -260,7 +265,7 @@ static void search_edit(int erase) {
     keyboard_edit(&kb,erase);
     build_view(NULL);
 }
-enum { S_THEME, S_LANGUAGE, S_TITLES, S_COVERS, S_AUTO, S_NAME, S_GAME, S_SKIP, S_MANAGE, S_HALF };       // rows of the settings; S_NAME only shows whose settings follow
+enum { S_THEME, S_LANGUAGE, S_TITLES, S_COVERS, S_AUTO, S_UPDATE, S_NAME, S_GAME, S_SKIP, S_MANAGE, S_HALF };       // rows of the settings; S_NAME only shows whose settings follow
 static int s_rows(void) { struct game *g = chosen(); return !g ? S_NAME : g->can_half ? S_HALF + 1 : S_HALF; }
 static int settings_top(void) { return s_row>=ROWS?s_row-ROWS+1:0; }
 static float name_x(int i);
@@ -446,6 +451,7 @@ static void s_change(int by) {
     struct game *g = chosen(); dirty |= LOWER;
     switch (s_row) {
     case S_MANAGE: manage_open(g); break;
+    case S_UPDATE: at = AT_UPDATE; u_row = u_sure = 0; break;
     case S_GAME: g_open(); break;
     case S_THEME: theme = (theme + by + THEMES) % THEMES; state_save(); upper_change(1); break;
     case S_LANGUAGE:
@@ -459,6 +465,29 @@ static void s_change(int by) {
     case S_AUTO: if (!auto_covers && !told_covers) { at = AT_ASK; ask_auto = 1; } else { auto_covers = !auto_covers; auto_done = 0; state_save(); } break;
     case S_SKIP: if (g && !(g->half && g->can_half)) { g->skip_off = !g->skip_off; option_write(g); } break;
     case S_HALF: if (g) { g->half = !g->half; option_write(g); } break;
+    }
+}
+// ---------------------------------------------------------------- the update page
+enum { U_MAIN, U_AUTO, U_BACK };
+static int u_rows(void) { return *update.old ? U_BACK + 1 : U_BACK; }
+static int u_working(void) { return update.state >= UPDATE_GET && update.state <= UPDATE_RESTART; }
+static void u_press(void) {
+    int sure = u_sure; u_sure = 0; update_seen();
+    if (u_row == U_AUTO) { auto_update = !auto_update; state_save(); }
+    else if (update_busy()) return;
+    else if (u_row == U_BACK) { if (sure) update_restore(); else u_sure = 1; }
+    else if (update.state == UPDATE_FOUND || (update.state == UPDATE_ERROR && *update.tag && strcmp(update.why, "changed"))) update_install();
+    else update_check(0);
+}
+static void u_key(enum key k, int repeat) {
+    dirty |= LOWER;
+    if (u_working()) { if (k == K_B && update.state <= UPDATE_VERIFY) update_stop(); return; }
+    switch (k) {
+    case K_UP: case K_DOWN: { int r = u_row + (k == K_DOWN) - (k == K_UP); if (r >= 0 && r < u_rows()) { u_row = r; u_sure = 0; } break; }
+    case K_A: u_press(); break;
+    case K_LEFT: case K_RIGHT: if (u_row == U_AUTO && !repeat) u_press(); break;
+    case K_B: case K_START: if (u_sure) u_sure = 0; else { update_seen(); at = AT_SETTINGS; } break;
+    default: break;
     }
 }
 static void ask_answer(int yes) {
@@ -489,12 +518,13 @@ int menu_key(enum key k, int repeat) {
     }
     if(at>=AT_MANAGE) { management_key(k); return ACT_NONE; }
     if (at == AT_ASK) { if (k == K_A || k == K_B) ask_answer(k == K_A); return ACT_NONE; }
+    if (at == AT_UPDATE) { u_key(k, repeat); return ACT_NONE; }
     if (at == AT_GAME) g_key(k, repeat);
     else if (at == AT_SETTINGS) switch (k) {
         case K_UP: s_move(-1); break;
         case K_DOWN: s_move(1); break;
-        case K_LEFT: if (!repeat && s_row != S_COVERS && s_row != S_MANAGE) s_change(-1); break;
-        case K_RIGHT: if (!repeat && s_row != S_COVERS && s_row != S_MANAGE) s_change(1); break;
+        case K_LEFT: if (!repeat && s_row != S_COVERS && s_row != S_MANAGE && s_row != S_UPDATE) s_change(-1); break;
+        case K_RIGHT: if (!repeat && s_row != S_COVERS && s_row != S_MANAGE && s_row != S_UPDATE) s_change(1); break;
         case K_A: s_change(1); break;
         case K_B: case K_X: case K_START: at = AT_LIST; dirty |= LOWER; if (fetch_state > FETCH_BUSY) fetch_state = FETCH_OFF; break;
         default: break;
@@ -580,7 +610,7 @@ int menu_touch(int phase, float x, float y) {
         return k==K_KEYS?ACT_NONE:menu_key(k,0);
     }
     down = 0; if (drag || fabsf(x - x0) > 40 || fabsf(y - y0) > 40) return ACT_NONE;
-    if((at>=AT_MANAGE || (at==AT_BIOS && bios.go<=0)) && y<88 && x<660) return menu_key(K_B,0);
+    if((at>=AT_MANAGE || at==AT_UPDATE || (at==AT_BIOS && bios.go<=0)) && y<88 && x<660) return menu_key(K_B,0);
     if (y > ROW_LINE(ROWS) + 20) {                                      // button help
         static const enum key ks[4] = {K_A, K_B, K_X, K_Y};
         for (int i = 0; i < 4; i++) if (helps[i].x > 0 && x > helps[i].x - 32 && x < helps[i].end + 20) return menu_key(ks[i], 0);
@@ -609,6 +639,10 @@ int menu_touch(int phase, float x, float y) {
         }
         return ACT_NONE;
     }
+    if (at == AT_UPDATE) {                                              // as in the settings: a tap does what A does
+        if (!u_working() && r >= 0 && r < u_rows()) { if (r != u_row) { u_row = r; u_sure = 0; } u_key(K_A, 0); }
+        return ACT_NONE;
+    }
     if (at == AT_ASK || at == AT_BIOS) return ACT_NONE;
     if (at == AT_GAME) {
         if (y < 88) {
@@ -632,7 +666,7 @@ int menu_touch(int phase, float x, float y) {
         if(r>=0) r+=settings_top();
         if (r >= 0 && r < s_rows() && r != S_NAME) {
             s_row = r; dirty |= LOWER;
-            if (r == S_GAME || r == S_COVERS || r==S_MANAGE) s_change(1);
+            if (r == S_GAME || r == S_COVERS || r==S_MANAGE || r==S_UPDATE) s_change(1);
             else if (x >= 610) s_change(x < 700 ? -1 : 1);
         }
         return ACT_NONE;
@@ -843,7 +877,7 @@ static void empty_rows(canvas *c, float y) {
 static void back_title(canvas *c, const char *s) {
     const float p[3][3] = {{55, 34, 4}, {42, 47, 4}, {55, 60, 4}};
     stroke(c, p, 3, 0, T->muted);
-    if(at>=AT_MANAGE || at==AT_BIOS) guide_caption(c,s,F_COUNT,20,48,29,LEFT,at==AT_RENAME?380:548,T->text);
+    if(at>=AT_MANAGE || at==AT_BIOS || at==AT_UPDATE) guide_caption(c,s,F_COUNT,20,48,29,LEFT,at==AT_RENAME?380:548,T->text);
     else text(c, F_COUNT, s, 77, 47, LEFT, at == AT_SETTINGS ? 870 : 159, T->text);
 }
 static void value_arrows(canvas *c, float y) {
@@ -862,6 +896,7 @@ static void draw_list(canvas *c) {
     round_rect(c, tabs[tab].u0, 68.4f, tabs[tab].u1 - tabs[tab].u0, 5.8f, 2.9f, T->underline);
     vline(c, 854.4f, 22, 71, 1.4f, T->divider);
     magnifier(c, 908.4f, 44.2f, filtered ? T->accent : T->text); gear(c, 976.3f, 46.4f, T->text);
+    if (update.state == UPDATE_FOUND || update.undone) disc(c, 994, 30, 6.5f, T->accent);      // something waits in the settings
     hline(c, 22, 1002.5f, 87.2f, 1.25f, T->l_tabs);
     if (!g) empty_rows(c, 382);
     else rows_frame(c, n_view - top < ROWS ? n_view - top : ROWS, sel - top);
@@ -911,11 +946,11 @@ static void covers_text(char *o, size_t n) {                            // what 
     if (helpers < 2) { snprintf(o, n, "%s", say(W_READING)); return; }
     m = missing_covers(); if (m) snprintf(o, n, say(W_MISSING), m); else snprintf(o, n, "%s", say(W_ALL_THERE));
 }
-static const int setting_names[] = {W_THEME, W_LANGUAGE, W_TITLES, W_COVERS, W_AUTO, -1, W_GAME_SET, W_SKIP, W_MANAGE, W_HALF};
+static const int setting_names[] = {W_THEME, W_LANGUAGE, W_TITLES, W_COVERS, W_AUTO, W_UPDATE, -1, W_GAME_SET, W_SKIP, W_MANAGE, W_HALF};
 static void draw_settings(canvas *c) {
     int help[4] = {W_CHANGE, W_BACK, -1, -1}; struct game *g = chosen(); int n = s_rows(), half = g && g->half && g->can_half; char got[80]; covers_text(got, sizeof got);
     if (s_row == S_COVERS) help[0] = fetch_state == FETCH_BUSY ? W_STOP : helpers == 2 && missing_covers() ? W_GET : -1;
-    if (s_row == S_GAME || s_row == S_MANAGE) help[0] = W_OPEN;
+    if (s_row == S_GAME || s_row == S_MANAGE || s_row == S_UPDATE) help[0] = W_OPEN;
     if (s_row == S_SKIP && half) help[0] = -1;
     back_title(c, say(W_SETTINGS));
     hline(c, 22, 1002.5f, 87.2f, 1.25f, T->l_tabs);
@@ -925,12 +960,13 @@ static void draw_settings(canvas *c) {
     for (int i=first;i<n && i<first+ROWS;i++) {
         float m = ROW_LINE(i-first) + 28.8f; int hot = i == s_row, off = i == S_SKIP && half;        // half pictures already leave out every second one
         if (i == S_NAME) { disc(c, 61.6f, m + 1.6f, 18.7f, T->icon); disc(c, 61.6f, m + 1.6f, 5.7f, T->bg); text(c, F_LIST, g->title, 114, m, LEFT, 875, T->muted); continue; }
-        const char *v = i == S_THEME ? say(T->label) : i == S_LANGUAGE ? say(language_pref == SYSTEM_LANG ? W_SYSTEM_LANG : W_LANGUAGE_NAME) : i == S_TITLES ? say(by_file ? W_BY_FILE : W_BY_DISC) : i == S_COVERS ? got : i == S_AUTO ? say(auto_covers ? W_ON : W_OFF) : (i == S_GAME || i==S_MANAGE) ? say(W_OPEN)
+        const char *v = i == S_THEME ? say(T->label) : i == S_LANGUAGE ? say(language_pref == SYSTEM_LANG ? W_SYSTEM_LANG : W_LANGUAGE_NAME) : i == S_TITLES ? say(by_file ? W_BY_FILE : W_BY_DISC) : i == S_COVERS ? got : i == S_AUTO ? say(auto_covers ? W_ON : W_OFF) : i == S_UPDATE ? update.state == UPDATE_FOUND ? update.tag : *update.now ? update.now : "-" : (i == S_GAME || i==S_MANAGE) ? say(W_OPEN)
                       : i == S_SKIP ? say(g->skip_off || half ? W_OFF : W_WHEN_SLOW) : say(g->half ? W_ON : W_OFF);
+        if (i == S_UPDATE && (update.state == UPDATE_FOUND || update.undone)) disc(c, 61.6f, m + 1.6f, 6.5f, hot ? T->sel_text : T->accent);
         if (i == S_THEME) gear(c, 61.6f, m + 1.2f, hot ? T->sel_text : T->icon);
         text(c, F_LIST, say(setting_names[i]), 114, m, LEFT, 500, hot ? T->sel_text : T->text);
         text(c, F_LIST, v, 810, m, CENTER, i == S_COVERS ? 360 : 270, hot ? T->sel_text : off || (i == S_COVERS && !missing_covers() && fetch_state != FETCH_BUSY) ? T->muted : T->text);
-        if (hot && !off && i != S_COVERS && i != S_GAME && i!=S_MANAGE) value_arrows(c, m);
+        if (hot && !off && i != S_COVERS && i != S_GAME && i!=S_MANAGE && i != S_UPDATE) value_arrows(c, m);
     }
     helpbar(c, help, 0);
 }
@@ -1016,6 +1052,7 @@ static void settings_preview(canvas *c) {
 }
 int menu_guide(canvas *c) {
     if (at == AT_BIOS) { bios_top(c, bios.state, bios.name, bios.title); return 1; }
+    if (at == AT_UPDATE || (at == AT_SETTINGS && s_row == S_UPDATE)) { int on = at == AT_UPDATE && !u_working(); update_top(c, on ? u_row : U_MAIN, on && u_row == U_BACK); return 1; }
     if(at>=AT_MANAGE || (at==AT_SETTINGS && s_row==S_MANAGE)) { manage_top(c); return 1; }
     if (at==AT_SETTINGS && (s_row==S_THEME || s_row==S_LANGUAGE)) {
         clear(c,T->bg); upper_lines(c);
@@ -1117,12 +1154,28 @@ static void draw_bios(canvas *c) {
     if (!go) { back_title(c, ui_text("BIOS 넣기")); hline(c, 22, 1002, 87, 1.25f, T->l_tabs); }
     bios_bottom(c, bios.state, bios.name, bios.title); helpbar(c, go ? found : help, 0);
 }
+static void draw_update(canvas *c) {
+    int help[4] = {W_CHANGE, W_BACK, -1, -1}, act = update.state == UPDATE_FOUND || (update.state == UPDATE_ERROR && *update.tag && strcmp(update.why, "changed"));
+    back_title(c, say(W_UPDATE)); hline(c, 22, 1002.5f, 87.2f, 1.25f, T->l_tabs);
+    if (u_working()) { help[0] = -1; help[1] = update.state <= UPDATE_VERIFY ? W_STOP : -1; update_progress(c); helpbar(c, help, 0); return; }
+    rows_frame(c, u_rows(), u_row);
+    for (int i = 0; i < u_rows(); i++) {
+        int hot = i == u_row; float m = ROW_LINE(i) + 28.8f; uint32_t ink = hot ? T->sel_text : T->text; char v[40];
+        if (i == U_MAIN) snprintf(v, sizeof v, "%s", act ? update.tag : update.state == UPDATE_CHECK ? "..." : ""); else if (i == U_AUTO) snprintf(v, sizeof v, "%s", say(auto_update ? W_ON : W_OFF)); else snprintf(v, sizeof v, "v%s", update.old);
+        text(c, F_LIST, ui_text(i == U_MAIN ? act ? "새 버전 설치" : "지금 확인" : i == U_AUTO ? "자동으로 확인" : "이전 버전으로 되돌리기"), 61.6f, m, LEFT, 560, ink);
+        text(c, F_LIST, v, 810, m, CENTER, 270, ink); if (hot && i == U_AUTO) value_arrows(c, m);
+    }
+    const char *t = u_sure ? "A를 한 번 더 누르면 되돌립니다" : update.undone ? "새 버전이 시작되지 않아 이전 버전으로 되돌렸습니다" : update.state == UPDATE_ERROR ? update_error() : update.state == UPDATE_CURRENT ? "최신 버전입니다" : update.state == UPDATE_CHECK ? "새 버전을 확인하는 중" : act ? "설치가 끝나면 2wist가 다시 시작됩니다" : NULL;
+    if (t) { round_box(c, 51, 420, 922, 96, 16, 2, T->l_row); disc(c, 92, 468, 8, T->accent); guide_caption(c, ui_text(t), F_LIST, 18, 76, 292.5f, LEFT, 515, T->text); }
+    help[0] = u_row == U_AUTO ? W_CHANGE : update.state == UPDATE_CHECK ? -1 : u_row == U_BACK ? W_RESTORE : act ? W_INSTALL : W_CHECK; helpbar(c, help, 0);
+}
 void menu_draw(canvas *c, int panel) {
     if (panel == UPPER) { upper_draw(c); told_draw(c); return; }
     clear(c, T->bg);
     if(at>=AT_MANAGE) manage_bottom(c);
     else if (at == AT_BIOS) draw_bios(c);
+    else if (at == AT_UPDATE) draw_update(c);
     else if (at==AT_RESUME) resume_bottom(c,upper_playing());
     else if (at == AT_SEARCH) draw_search(c); else if (at == AT_SETTINGS) draw_settings(c); else if (at == AT_ASK) draw_ask(c); else if (at == AT_GAME) draw_game(c); else draw_list(c);
 }
-void menu_close(void) { resume_clear(); state_save(); fetch_stop(); upper_close(); data_close(); free(view); view = NULL; n_view = 0; fonts_close(); }
+void menu_close(void) { resume_clear(); state_save(); fetch_stop(); update_stop(); upper_close(); data_close(); free(view); view = NULL; n_view = 0; fonts_close(); }

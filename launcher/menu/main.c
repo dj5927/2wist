@@ -461,6 +461,11 @@ int main(int argc, char **argv) {
         menu_home(home); return watch_game(child,argv[3]);
     }
     if (argc == 3 && !strcmp(argv[1], "--count")) { menu_home(home); return count(argv[2], getppid()); }
+    if (argc == 2 && !strcmp(argv[1], "--update-test")) {               // update.py, before this version takes the place of the old one: does it run here, are its files whole
+        ssize_t k = readlink("/proc/self/exe", app, sizeof app - 1); app[k > 0 ? k : 0] = 0; char *s = strrchr(app, '/'); if (s) *s = 0;
+        char f[440]; snprintf(f, sizeof f, "%s/fonts", app); const char *dirs[1] = {f}; if (!fonts_open(dirs, 1)) return 1;
+        fonts_close(); picture p = {0}; snprintf(f, sizeof f, "%s/assets/logo-navy-640.rle", app); int ok = picture_load(&p, f); picture_free(&p); return !ok;
+    }
     if (argc != 2 || argv[1][0] == '-') { fprintf(stderr, "usage: 2wist-menu <file for the choice>\n"); return 1; }
     ssize_t n = readlink("/proc/self/exe", app, sizeof app - 1); app[n > 0 ? n : 0] = 0; char *sl = strrchr(app, '/'); if (sl) *sl = 0;
     struct sigaction sa = {.sa_handler = on_sig}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); sigaction(SIGHUP, &sa, NULL); sigaction(SIGUSR1, &sa, NULL); signal(SIGPIPE, SIG_IGN);
@@ -473,7 +478,7 @@ int main(int argc, char **argv) {
     int clock_fd = timerfd_create(CLOCK_REALTIME, TFD_NONBLOCK | TFD_CLOEXEC), mounts = open("/proc/self/mounts", O_RDONLY | O_CLOEXEC);
     inputs_open(); status_read(); minute(clock_fd);
     int act = ACT_NONE, dirty = UPPER | LOWER, frames = 0; double status_at = now(), rescan_at = 0, inputs_at = 0, idle = 0, nap = slept();
-    menu_time(now()); dirty = present(dirty | menu_dirty()); say("first picture after %.0f ms", (now() - t0) * 1000); last_input = now(); menu_helpers();
+    int proved = 0; menu_time(now()); dirty = present(dirty | menu_dirty()); say("first picture after %.0f ms", (now() - t0) * 1000); last_input = now(); menu_helpers();
     // Isolated integration runs can exercise the exact launch path without input injection.
     const char *test_keys=!strncmp(home,"/tmp/",5)?getenv("TWIST_MENU_TEST_KEYS"):NULL;
     double test_at=now()+.65;
@@ -505,6 +510,7 @@ int main(int argc, char **argv) {
         }
         menu_awake(!dark); act = menu_tick(&w); dirty |= menu_dirty();
         if (dirty && !pending && !dark && t >= retry_at) { dirty = present(dirty); frames++; if (refused) break; }
+        if (!proved && !dirty && !pending && !refused) { proved = 1; update_shown(); }
         if (act != ACT_NONE) break;
 #define WAKE(x) do { double w_ = (x); if (wake < 0 || w_ < wake) wake = w_; } while (0)
         if (w >= 0) WAKE(w > t ? w : pending > 0 ? t_flip + 0.5 : dark ? t + 0.05 : t);         // moving pictures: the panel itself sets the pace
@@ -515,7 +521,7 @@ int main(int argc, char **argv) {
         if (inputs_at > 0) WAKE(inputs_at);
         if (idle > 0 && !dark) WAKE(last_input + idle - (light.n_dim || light_tried ? 0 : screen_dim_lead(idle)));
         if (pending > 0) WAKE(t_flip + 0.5); else if (dirty && !dark) WAKE(retry_at > t ? retry_at : t);        // a picture that could not be shown is tried again
-        struct pollfd pf[15]; int np = 0, i_drm, i_watch, i_clock, i_mount, i_touch, i_lid, i_level;
+        struct pollfd pf[7 + 4 + MENU_FDS]; int np = 0, i_drm, i_watch, i_clock, i_mount, i_touch, i_lid, i_level;
 #define FD(i, f, ev) (i = np, pf[np++] = (struct pollfd){f, ev, 0})
         FD(i_drm, drm, POLLIN); FD(i_watch, watch_fd, POLLIN); FD(i_clock, clock_fd, POLLIN); FD(i_mount, mounts, POLLPRI); FD(i_touch, touch_fd, POLLIN); FD(i_lid, lid_fd, POLLIN); FD(i_level, level_fd, POLLIN);
         for (int k = 0; k < n_pad; k++) pf[np++] = (struct pollfd){pad_fd[k], POLLIN, 0};
