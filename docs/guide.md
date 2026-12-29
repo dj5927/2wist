@@ -2,7 +2,7 @@
 
 # 2wist user guide
 
-For version 0.1.2 · [Install](../README.md#install) · [Release notes](releases/v0.1.2.md)
+For version 0.1.3 · [Install](../README.md#install) · [Release notes](releases/v0.1.3.md)
 
 [First start](#first-start) · [Game list](#game-list) · [During a game](#during-a-game) · [Settings](#settings) · [Sticks and buttons](#sticks-and-buttons) · [Covers](#covers) · [Saves and backup](#saves-and-backup) · [Troubleshooting](#troubleshooting)
 
@@ -62,7 +62,7 @@ The dashboard on the lower screen shows:
 
 | Setting | What it does |
 | --- | --- |
-| **Half drawing** | Draws every second picture. Less smooth, but heavy games run closer to their speed. Off, only when slow, or always. Default: off |
+| **Half drawing** | Leaves out some pictures for speed. Less smooth, but heavy games run closer to their speed. **When slow** leaves out only as many as needed, **Always** draws every second picture. Default: off |
 | **New pixel method** | Faster drawing with a very small change in color. Default: on |
 | **Internal resolution** | 1x to 4x, in Advanced. 1x is right for the RG DS; higher values cost a lot of speed |
 | **Widescreen patches** | For games that have one. Restart the game |

@@ -23,7 +23,7 @@ struct gopt { const char *key, *name, *name_en, *hint, *def; int flags; const ch
 #define GOPT_SWITCH_EN {"Off", "On"}
 
 static const struct gopt gopts[] = {
-    {"armsx2_half_drawing", "절반 그리기", "Half drawing", "그림을 두 번에 한 번만 그림", "off", 0,
+    {"armsx2_half_drawing", "절반 그리기", "Half drawing", "속도를 위해 그림 일부를 건너뜀", "off", 0,
      {"off", "automatic", "always"}, {"꺼짐", "느릴 때만", "항상"}, {"Off", "When slow", "Always"}},
     {"armsx2_pixel_method", "새 픽셀 방식", "New pixel method", "빠름, 색이 아주 조금 달라짐", "enabled", 0,
      {"enabled", "disabled"}, {"켜짐", "꺼짐"}, {"On", "Off"}},

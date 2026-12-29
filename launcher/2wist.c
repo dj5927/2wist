@@ -56,7 +56,7 @@
 // ---------------------------------------------------------------- 공통
 static FILE *logf_;
 static double t_start;
-static volatile sig_atomic_t quit_req, shot_req, menu_req;
+static volatile sig_atomic_t quit_req, shot_req, menu_req, told_to_go;   // told_to_go = by a signal
 static void board_touch(double x, double y);          // board.c: the dashboard on the lower panel (TWIST_BOTTOM=dash)
 static void board_back(void);
 static uint32_t board_fb(void);                       // 0 = no dashboard
@@ -1109,12 +1109,21 @@ static void opts_load(const char *path) {
 }
 static int log_min = RETRO_LOG_WARN;    // 코어는 DEBUG 까지 다 보낸다 (13분에 3천 줄): 기본은 WARN 부터만 적는다
 static int core_up;                     // a picture has come
+enum { LOST_NONE, LOST_STATE, LOST_CARD, NO_CARD };      // what could not be saved: a slot, the game's own save, or there is no memory card to save on
+static void save_trouble(int what, int err);              // level.c, from any thread
+// The core does not tell the game that its memory card could not be written, it only says so here
+static void core_trouble(const char *f, va_list a) {
+    char b[300]; vsnprintf(b, sizeof b, f, a);
+    if (strstr(b, "(FileMcd) Cannot write to")) save_trouble(LOST_CARD, -1);
+    else if (strstr(b, "Memory Card Creation Failed") || strstr(b, "Unable to access memory card")) save_trouble(NO_CARD, -1);
+}
 static void core_log(enum retro_log_level l, const char *f, ...) {
     static const char *lv[] = {"DEBUG", "INFO", "WARN", "ERROR"};
     if (!core_up && l >= RETRO_LOG_INFO) {      // until the first picture: the core has no other way to say that the game will not start (it calls this INFO)
         char b[300]; va_list q; va_start(q, f); vsnprintf(b, sizeof b, f, q); va_end(q); const char *r = strstr(b, "VMManager::Initialize failed (result "); int n;
         if (r && sscanf(r + 37, "%d", &n) == 1) { start_why = n == 3 ? 'B' : n == 4 ? 'U' : 'E'; start_failed = 1; }
     }
+    if (l == RETRO_LOG_ERROR) { va_list q; va_start(q, f); core_trouble(f, q); va_end(q); }
     if ((int)l < log_min) return;
     va_list a; va_start(a, f); fprintf(logf_, "[libretro %s] ", lv[l & 3]); vfprintf(logf_, f, a); va_end(a);
 }
@@ -1390,13 +1399,15 @@ static void state_path(char *o, size_t n) {
 }
 static int st_busy_;                             // a state is being written
 struct st_job { void *buf; size_t size; char path[1024], tmp[1032]; };
-static pthread_t st_writer;
+static pthread_t st_writer; static double st_bad;  // st_bad = when a state last failed to be written
+static void st_failed(int err) { st_bad = now(); save_trouble(LOST_STATE, err); }
 static void *st_write_job(void *arg) {
     struct st_job *j = arg; double a = now();
     FILE *f = fopen(j->tmp, "wb"); size_t w = f ? fwrite(j->buf, 1, j->size, f) : 0;
-    int ok = f && w == j->size && fflush(f) == 0 && fsync(fileno(f)) == 0;
+    int ok = f && w == j->size && fflush(f) == 0 && fsync(fileno(f)) == 0, e = errno;
     if (f) fclose(f);
-    if (!ok || rename(j->tmp, j->path)) { unlink(j->tmp); say("상태 저장 실패: 파일 %s", j->path); }
+    if (ok && rename(j->tmp, j->path)) { ok = 0; e = errno; }
+    if (!ok) { unlink(j->tmp); say("상태 저장 실패: 파일 %s: %s", j->path, strerror(e)); st_failed(e); }
     else say("상태 저장 %s 파일 쓰기 %.0f ms", j->path, (now() - a) * 1000);
     free(j->buf); free(j); __atomic_store_n(&st_busy_, 0, __ATOMIC_RELAXED);
     return NULL;
@@ -1407,12 +1418,12 @@ static int state_do(int what) {
     double a = now();
     if (what == 1) {
         size_t sz = st_size ? st_size() : 0; void *b = sz ? malloc(sz) : NULL;
-        if (!b || !st_save(b, sz)) { say("상태 저장 실패 (크기 %zu)", sz); free(b); return 0; }
+        if (!b || !st_save(b, sz)) { say("상태 저장 실패 (크기 %zu)", sz); free(b); st_failed(0); return 0; }
         double made = now();
         // 파일 쓰기는 뒤에서: 게임은 코어가 상태를 만드는 동안만 멈춘다. 이전 쓰기가 아직이면 끝나기를 기다린다
         if (st_writer) { pthread_join(st_writer, NULL); st_writer = 0; }
         struct st_job *j = malloc(sizeof *j);
-        if (!j) { free(b); return 0; }
+        if (!j) { free(b); st_failed(0); return 0; }
         j->buf = b; j->size = sz; snprintf(j->path, sizeof j->path, "%s", path); snprintf(j->tmp, sizeof j->tmp, "%s", tmp);
         st_busy_ = 1;
         if (pthread_create(&st_writer, NULL, st_write_job, j)) { st_writer = 0; st_write_job(j); }
@@ -1429,6 +1440,12 @@ static int state_do(int what) {
         return ok;
     }
     return 1;
+}
+// The player leaves, and the state saved just before could not be written: 1 = stay in the game, where the notice tells it.
+// The list would look as if all were well, and what was played would be gone. Asked once more, or by a signal, it goes.
+static int st_stay(void) {
+    double asked = now(); if (st_writer) { pthread_join(st_writer, NULL); st_writer = 0; }
+    return !told_to_go && st_bad > asked - 2;
 }
 static void ctl_poll(void);
 #include "board.c"
@@ -1557,7 +1574,7 @@ static void ctl_poll(void) {
     }
     if (n >= (int)sizeof buf - 1) n = 0;
 }
-static void on_sig(int s) { if (s == SIGUSR2) shot_req = 1; else quit_req = 1; }   // SIGTERM/SIGUSR1: 주 루프가 끝나며 코어가 세이브를 쓴다
+static void on_sig(int s) { if (s == SIGUSR2) shot_req = 1; else told_to_go = quit_req = 1; }   // SIGTERM/SIGUSR1: 주 루프가 끝나며 코어가 세이브를 쓴다
 // 표준 입력 명령 (BananaFront / RetroArch 와 같은 낱말). /dev/null 이면 첫 읽기에서 끝(EOF)이 와서 그만 본다
 static int stdin_on = 1;
 static void stdin_poll(void) {
@@ -1683,7 +1700,12 @@ int main(int argc, char **argv) {
     long seg_over33 = 0, tot_over33 = 0, seg_hitch0 = 0, seg_str0 = 0; int fps_now = 60; double fps_t0 = t_prev; long fps_f0 = 0;
     double seg_commit0 = 0;
     double pace_wait = 0, pace_sleep = 0, seg_pwait0 = 0, seg_psleep0 = 0;   // time spent in wait_taken / nanosleep (diagnostic)
-    while (!quit_req) {
+    for (;;) {
+        if (quit_req) {
+            if (!st_stay()) break;
+            quit_req = 0; if (told_to_go) break;
+            st_bad = 0; say("저장하지 못해 게임에 남음"); audio_pause(0); t_prev = now(); debt = 0;
+        }
         if (stdin_on) stdin_poll();
         if (ctl_fd >= 0) ctl_poll();
         if (n_ffkeys) ff_on = auto_on(21, NULL, NULL);
@@ -1691,7 +1713,7 @@ int main(int argc, char **argv) {
         if (menu_req && vk_on) { menu_req = 0; say("Vulkan 시험 모드: 메뉴 없음"); }
         if (menu_req) {
             if (bd.on) board_menu(); else menu_run();                                                  // 게임이 멈춰 있는 동안의 시간은 속도 맞춤에서 뺀다
-            if (quit_req) break;
+            if (quit_req) continue;
             t_prev = now(); debt = 0; fps_t0 = t_prev; fps_f0 = frame_no;
         }
         for (int i = 0; i < n_akeys; i++) if (akeys[i].id >= 22 && akeys[i].from == frame_no) state_req = akeys[i].id == 22 ? 1 : 2;

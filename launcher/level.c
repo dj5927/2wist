@@ -1,18 +1,23 @@
 // The level of volume or brightness at the top middle of the upper picture, for a moment after it has changed. Part of 2wist.c (#include), drawing in menu/notice.c.
 // The system does the changing and writes down what it came to. A thread of its own sleeps until that file is replaced and paints the notice;
 // the game's thread only lays it over a new picture while it is to be seen. Nothing is polled, and nothing is done in a frame without a notice.
+// The same notice, in words and for longer, says that something could not be saved.
 #include <sys/inotify.h>
+#include <sys/statvfs.h>
 #include "menu/notice.h"
-static struct { pthread_mutex_t m; uint32_t *px; int w, h, fresh, kind, percent; double until; } level = {.m = PTHREAD_MUTEX_INITIALIZER};
+enum { NOTICE_LOST = NOTICE_BRIGHTNESS + 1 };
+static struct { pthread_mutex_t m; uint32_t *px; int w, h, fresh, kind, percent; double until; const char *what, *more; } level = {.m = PTHREAD_MUTEX_INITIALIZER};
+static struct { pthread_mutex_t m; int what, err, fd; } lost = {.m = PTHREAD_MUTEX_INITIALIZER, .fd = -1};      // waits here until the notice's thread has painted it
 static volatile int level_news, level_seen;                             // level_news = there is one that input_poll has not seen; level_seen = one is to be shown
 static int level_theme;
+static int level_on(void) { return level.until > 0 && now() < level.until; }
 
 // Painted once over black and once over white: the difference is how much of the game shines through the round corners
-static void level_paint(int kind, int percent) {
+static void level_paint(int kind, int percent, const char *what, const char *more) {
     int w = FW, h = (int)ceilf(NOTICE_HEIGHT * FW / 1024.f); if (w <= 0 || h > FH) return;
     uint32_t *a = malloc((size_t)w * h * 4), *b = malloc((size_t)w * h * 4); if (!a || !b) { free(a); free(b); return; }
     pthread_mutex_lock(&draw_lock);
-    for (int k = 0; k < 2; k++) { canvas c = {.px = k ? b : a, .w = w, .h = h, .s = w / 1024.f, .alpha = 256}; clear(&c, k ? 0xffffff : 0); notice_level(&c, level_theme, kind, percent); }
+    for (int k = 0; k < 2; k++) { canvas c = {.px = k ? b : a, .w = w, .h = h, .s = w / 1024.f, .alpha = 256}; clear(&c, k ? 0xffffff : 0); if (what) notice_words(&c, level_theme, what, more); else notice_level(&c, level_theme, kind, percent); }
     pthread_mutex_unlock(&draw_lock);
     uint32_t *o = malloc((size_t)w * h * 4);
     for (int y = 0; o && y < h; y++) for (int x = 0; x < w; x++) {       // the core draws from the bottom up
@@ -21,23 +26,39 @@ static void level_paint(int kind, int percent) {
     }
     free(a); free(b); if (!o) return;
     pthread_mutex_lock(&level.m);
-    free(level.px); level.px = o; level.w = w; level.h = h; level.kind = kind; level.percent = percent; level.fresh = 1; level.until = now() + NOTICE_SECONDS;
+    free(level.px); level.px = o; level.w = w; level.h = h; level.kind = kind; level.percent = percent; level.what = what; level.more = more; level.fresh = 1; level.until = now() + (what ? NOTICE_WORDS_SECONDS : NOTICE_SECONDS);
     level_seen = level_news = 1; pthread_mutex_unlock(&level.m);
+}
+// err: what the system said, 0 = nothing to say about it, -1 = not known (the core's messages come without it)
+static void save_trouble(int what, int err) {
+    struct statvfs v; if (err < 0) err = !statvfs(savedir, &v) && (double)v.f_bavail * v.f_frsize < 1 << 20 ? ENOSPC : EIO;
+    pthread_mutex_lock(&lost.m); lost.what = what; lost.err = err; uint64_t one = 1; if (lost.fd >= 0 && write(lost.fd, &one, sizeof one) < 0) {} pthread_mutex_unlock(&lost.m);
+}
+static int lost_paint(void) {                                           // 1 = one is waiting for the game's first picture
+    pthread_mutex_lock(&lost.m); int what = lost.what, err = lost.err, wait = what && (!core_up || handoff_fd >= 0); if (!wait) lost.what = LOST_NONE; pthread_mutex_unlock(&lost.m);
+    if (what && !wait) level_paint(NOTICE_LOST, 0, ui_text(what == LOST_STATE ? "저장하지 못했습니다" : what == LOST_CARD ? "메모리 카드에 저장하지 못했습니다" : "메모리 카드를 쓸 수 없습니다"),
+        !err ? NULL : ui_text(err == ENOSPC ? "SD카드에 공간이 부족합니다" : "SD카드에 쓸 수 없습니다"));
+    return wait;
 }
 static void *level_run(void *arg) {
     (void)arg; prctl(PR_SET_NAME, "2wist:level"); setpriority(PRIO_PROCESS, (int)syscall(SYS_gettid), 5);
     const char *dir = envs("TWIST_LEVELS", NOTICE_DIR); int fd = inotify_init1(IN_CLOEXEC);
-    if (fd < 0 || inotify_add_watch(fd, dir, IN_MOVED_TO | IN_ONLYDIR) < 0) { if (fd >= 0) close(fd); return NULL; }
+    if (fd >= 0 && inotify_add_watch(fd, dir, IN_MOVED_TO | IN_ONLYDIR) < 0) { close(fd); fd = -1; }
     char b[4096] __attribute__((aligned(8)));
     for (;;) {
+        struct pollfd p2[2] = {{fd, POLLIN, 0}, {lost.fd, POLLIN, 0}}; int wait = lost_paint();      // a negative one is left out
+        if (poll(p2, 2, wait ? 200 : -1) < 0 && errno != EINTR) break;
+        uint64_t told; if (p2[1].revents && read(lost.fd, &told, sizeof told) < 0) {}
+        if (!p2[0].revents) continue;
         ssize_t n = read(fd, b, sizeof b); int hit = 0; if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) break;
+        if (n <= 0) { close(fd); fd = -1; continue; }
         for (char *p = b; p < b + n; ) { struct inotify_event *e = (void *)p; hit |= e->len && !strcmp(e->name, "osd"); p += sizeof *e + e->len; }
-        int percent, kind = hit ? notice_read(dir, &percent) : NOTICE_NONE; if (kind) level_paint(kind, percent);
+        int percent, kind = hit ? notice_read(dir, &percent) : NOTICE_NONE; if (kind && !(level.kind == NOTICE_LOST && level_on())) level_paint(kind, percent, NULL, NULL);      // the words stay their time
     }
-    close(fd); return NULL;
+    return NULL;
 }
 static void level_start(void) {
+    pthread_mutex_lock(&lost.m); lost.fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC); pthread_mutex_unlock(&lost.m);
     if (!bd.on || vk_on) return;                                        // the fonts came with the dashboard
     level_theme = bd.v.theme; pthread_t t; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 256 * 1024);
     if (!pthread_create(&t, &at, level_run, NULL)) pthread_detach(t);
@@ -45,16 +66,15 @@ static void level_start(void) {
 }
 
 // While the settings are open the upper panel is ours and no game picture comes
-static int level_on(void) { return level.until > 0 && now() < level.until; }
 static int level_changed(void) {                                        // since the last look: a new one, or its time is over
     static double drawn; pthread_mutex_lock(&level.m); double v = level_on() ? level.until : 0; int d = v != drawn; drawn = v;
-    if (d && v) { if (level.kind == NOTICE_VOLUME) bd.vol = level.percent; else bd.bri = level.percent; }
+    if (d && v) { if (level.kind == NOTICE_VOLUME) bd.vol = level.percent; else if (level.kind == NOTICE_BRIGHTNESS) bd.bri = level.percent; }
     pthread_mutex_unlock(&level.m); if (d) { pthread_mutex_lock(&bd.m); if (bd.v.paused) { rows_make(); board_wake(); } pthread_mutex_unlock(&bd.m); }
     return d;
 }
 static void level_over(canvas *c) {
-    pthread_mutex_lock(&level.m); int kind = level_on() ? level.kind : NOTICE_NONE, percent = level.percent; pthread_mutex_unlock(&level.m);
-    if (kind) notice_level(c, level_theme, kind, percent);
+    pthread_mutex_lock(&level.m); int kind = level_on() ? level.kind : NOTICE_NONE, percent = level.percent; const char *what = level.what, *more = level.more; pthread_mutex_unlock(&level.m);
+    if (kind == NOTICE_LOST) notice_words(c, level_theme, what, more); else if (kind) notice_level(c, level_theme, kind, percent);
 }
 
 // ---------------------------------------------------------------- laying it over the game's picture

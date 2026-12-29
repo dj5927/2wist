@@ -131,7 +131,7 @@ static struct { int kind, percent; char why; double until; } told;      // kind 
 void menu_level(int kind, int percent) { told.kind = kind; told.percent = percent; told.why = 0; told.until = now_s + NOTICE_SECONDS; dirty |= UPPER; }
 void menu_failed(char why) {
     if (why != 'E' && !upper_playing() && chosen() && !bios_ready()) { bios_open(); return; }
-    told.kind = 0; told.why = why; told.until = now_s + 6; dirty |= UPPER;
+    told.kind = 0; told.why = why; told.until = now_s + NOTICE_WORDS_SECONDS; dirty |= UPPER;
 }
 static void told_draw(canvas *c) {
     char p[400]; if (now_s >= told.until) return;

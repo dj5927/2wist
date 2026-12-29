@@ -6307,7 +6307,7 @@ index c4034c063918b6e577d2dd1a34dccd395f25b90e..88404b0ca522100bfbed31ddd3a6f176
  		remaining -= stop;
  
 diff --git a/pcsx2/GS/GSState.cpp b/pcsx2/GS/GSState.cpp
-index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4ed3b2a7e5 100644
+index 658e7627dc0d72e82ca0188ae5455c39047eefee..4b16eddbbdbf84de214253d622876fb2be8b03f0 100644
 --- a/pcsx2/GS/GSState.cpp
 +++ b/pcsx2/GS/GSState.cpp
 @@ -7,9 +7,13 @@
@@ -7008,7 +7008,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  	std::memcpy(m_async_readback_mem->m_vm8, m_mem.m_vm8, m_mem.m_vmsize);
  	m_async_readback_page_generations.fill(++m_async_readback_generation);
  }
-@@ -5274,21 +5773,1131 @@ void GSState::ReadbackTextureCache()
+@@ -5274,21 +5773,1136 @@ void GSState::ReadbackTextureCache()
  {
  }
  
@@ -7159,8 +7159,13 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
 +
 +	if (s_same_block != 0 || s_tile_run != 0 || !(s_strips & STRIPS_RUNS))
 +		return;
++	const bool left_out = std::exchange(m_kick_hook_seen, false);
 +	if (m_transfer_knowing)
 +	{
++		// A picture that is left out (m_kick_hook) has no runs, which says nothing about the game: they are added up until one that is drawn must have come.
++		if (m_strip_vertices < worth_it && left_out && ++m_transfer_wait < 4)
++			return;
++		m_transfer_wait = 0;
 +		if (m_strip_vertices < worth_it)
 +		{
 +			m_transfer_knowing = false;
@@ -8142,7 +8147,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  		{
  			path.SetTag(mem);
  
-@@ -5304,7 +6913,28 @@ void GSState::Transfer(const u8* mem, u32 size)
+@@ -5304,7 +6918,28 @@ void GSState::Transfer(const u8* mem, u32 size)
  				// ASSERT(!(path.tag.PRE && path.tag.FLG == GIF_FLG_REGLIST)); // kingdom hearts
  
  				if (path.tag.PRE && path.tag.FLG == GIF_FLG_PACKED)
@@ -8172,7 +8177,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  			}
  		}
  		else
-@@ -5333,10 +6963,16 @@ void GSState::Transfer(const u8* mem, u32 size)
+@@ -5333,10 +6968,16 @@ void GSState::Transfer(const u8* mem, u32 size)
  						// and the two do-while arms walk 2^32 records off the end of
  						// the packet. So take the next tag instead.
  						//
@@ -8190,7 +8195,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  							break;
  					}
  
-@@ -5378,6 +7014,12 @@ void GSState::Transfer(const u8* mem, u32 size)
+@@ -5378,6 +7019,12 @@ void GSState::Transfer(const u8* mem, u32 size)
  
  							mem += total * sizeof(GIFPackedReg);
  						}
@@ -8203,7 +8208,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  						else if (path.type == GIFPath::TYPE_ADONLY) // very common
  						{
  							do
-@@ -5445,6 +7087,17 @@ void GSState::Transfer(const u8* mem, u32 size)
+@@ -5445,6 +7092,17 @@ void GSState::Transfer(const u8* mem, u32 size)
  
  					size *= 2;
  
@@ -8221,7 +8226,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  					do
  					{
  						(this->*m_fpGIFRegHandlers[path.GetReg() & 0x7F])((GIFReg*)mem);
-@@ -5494,7 +7147,7 @@ void GSState::Transfer(const u8* mem, u32 size)
+@@ -5494,7 +7152,7 @@ void GSState::Transfer(const u8* mem, u32 size)
  			}
  		}
  
@@ -8230,7 +8235,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  		{
  			if (path.tag.EOP && path.nloop == 0)
  				break;
-@@ -5504,10 +7157,10 @@ void GSState::Transfer(const u8* mem, u32 size)
+@@ -5504,10 +7162,10 @@ void GSState::Transfer(const u8* mem, u32 size)
  	if (mem > start)
  	{
  		if (GSDumpBase* dump = GetDumpSink())
@@ -8243,7 +8248,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  	{
  		if (size == 0 && path.nloop > 0)
  		{
-@@ -5562,11 +7215,17 @@ int GSState::Freeze(freezeData* fd, bool sizeonly)
+@@ -5562,11 +7220,17 @@ int GSState::Freeze(freezeData* fd, bool sizeonly)
  		m_tr.y = m_mem_target->m_exec_tr_y;
  	}
  
@@ -8262,7 +8267,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  
  	u8* data = fd->data;
  
-@@ -5761,6 +7420,8 @@ int GSState::Defrost(const freezeData* fd)
+@@ -5761,6 +7425,8 @@ int GSState::Defrost(const freezeData* fd)
  		m_tr.write = true;
  	}
  
@@ -8271,7 +8276,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  	ReadState(m_mem_target->m_mem.m_vm8, data, m_mem_target->m_mem.m_vmsize);
  	m_mem_target->m_mem.MarkAllPagesWritten();
  
-@@ -5854,6 +7515,14 @@ void GSState::UpdateScissor()
+@@ -5854,6 +7520,14 @@ void GSState::UpdateScissor()
  	}
  }
  
@@ -8286,7 +8291,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  // Re-derive the mirror ring's outcodes from the stored packed positions after a
  // bounds change (scissor write, context switch, draw-buffer env restore). Entries
  // that will actually be read all belong to the current prim's class — ApplyPRIM
-@@ -5866,6 +7535,41 @@ void GSState::RefreshKickMirror()
+@@ -5866,6 +7540,41 @@ void GSState::RefreshKickMirror()
  
  	const int primclass = GSUtil::GetPrimClass(PRIM->PRIM);
  
@@ -8328,7 +8333,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  	for (GSVertexKernels::CullMirrorEntry& e : m_vertex->kick_ring)
  	{
  		const int wx = static_cast<s32>(static_cast<u32>(e.xyp));
-@@ -6404,7 +8108,7 @@ GSState::PRIM_OVERLAP GSState::GetPrimitiveOverlapDrawlistImpl(bool save_drawlis
+@@ -6404,7 +8113,7 @@ GSState::PRIM_OVERLAP GSState::GetPrimitiveOverlapDrawlistImpl(bool save_drawlis
  
  	// Since adjacent triangles overlap at the edges with AA1, we cannot combine
  	// such triangles, so disable some barrier optimizations.
@@ -8337,7 +8342,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  
  	const auto GetPoint = [&](int i) -> GSVector4i {
  		if constexpr (primclass == GS_SPRITE_CLASS || primclass == GS_POINT_CLASS)
-@@ -6895,7 +8599,7 @@ GSState::PRIM_OVERLAP GSState::PrimitiveOverlap(bool save_drawlist)
+@@ -6895,7 +8604,7 @@ GSState::PRIM_OVERLAP GSState::PrimitiveOverlap(bool save_drawlist)
  	if (m_vertex->next < 4)
  		return PRIM_OVERLAP_NO;
  
@@ -8346,7 +8351,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  		return (m_index->tail == 6 && TrianglesAreQuads()) ? PRIM_OVERLAP_NO : PRIM_OVERLAP_UNKNOW;
  	else if (m_vt.m_primclass != GS_SPRITE_CLASS)
  		return PRIM_OVERLAP_UNKNOW; // maybe, maybe not
-@@ -7049,13 +8753,27 @@ bool GSState::SpriteUnionCoversDrawRect()
+@@ -7049,13 +8758,27 @@ bool GSState::SpriteUnionCoversDrawRect()
  	return true;
  }
  
@@ -8376,7 +8381,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  		m_primitive_covers_without_gaps = GapsFound;
  
  	if (m_vt.m_primclass == GS_POINT_CLASS)
-@@ -8139,6 +9857,7 @@ __forceinline void GSState::SnapshotDrawEnvironment()
+@@ -8139,6 +9862,7 @@ __forceinline void GSState::SnapshotDrawEnvironment()
  	std::memcpy(&m_prev_env.CTXT[ctx].offset, &m_env.CTXT[ctx].offset, sizeof(m_env.CTXT[ctx].offset));
  	std::memcpy(&m_prev_env.CTXT[ctx].scissor, &m_env.CTXT[ctx].scissor, sizeof(m_env.CTXT[ctx].scissor));
  	m_dirty_gs_regs = 0;
@@ -8384,7 +8389,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  	m_backed_up_ctx = m_env.PRIM.CTXT;
  	SetDrawBufferEnv();
  }
-@@ -8649,7 +10368,7 @@ GSState::TextureMinMaxResult GSState::GetTextureMinMax(GIFRegTEX0 TEX0, GIFRegCL
+@@ -8649,7 +10373,7 @@ GSState::TextureMinMaxResult GSState::GetTextureMinMax(GIFRegTEX0 TEX0, GIFRegCL
  		// draw will get scissored, adjust UVs to suit
  		const GSVector2 pos_range(std::max(m_vt.m_max.p.x - m_vt.m_min.p.x, 1.0f), std::max(m_vt.m_max.p.y - m_vt.m_min.p.y, 1.0f));
  		const GSVector2 uv_range(m_vt.m_max.t.x - m_vt.m_min.t.x, m_vt.m_max.t.y - m_vt.m_min.t.y);
@@ -8393,7 +8398,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  		// Adjust texture range when sprites get scissor clipped. Since we linearly interpolate, this
  		// optimization doesn't work when perspective correction is enabled.
  		// Allowing for quads when the gradiant is 1. It's not guaranteed (would need to check the grandient on each vector), but should be close enough.
-@@ -8914,7 +10633,9 @@ void GSState::CalcAlphaMinMax(const int tex_alpha_min, const int tex_alpha_max)
+@@ -8914,7 +10638,9 @@ void GSState::CalcAlphaMinMax(const int tex_alpha_min, const int tex_alpha_max)
  	m_vt.m_alpha.depth_max = max;
  	m_vt.m_alpha.valid = true;
  
@@ -8404,7 +8409,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  	{
  		// Expand the alpha range depending on what the AA1 can do to the alpha.
  		
-@@ -9132,14 +10853,9 @@ bool GSState::IsFlatShaded()
+@@ -9132,14 +10858,9 @@ bool GSState::IsFlatShaded()
  	       m_vt.m_primclass == GS_POINT_CLASS || !PRIM->IIP;
  }
  
@@ -8421,7 +8426,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  	const GSDrawingContext* context = m_context;
  	const u32 fmsk = GSLocalMemory::m_psm[context->FRAME.PSM].fmsk;
  
-@@ -9171,26 +10887,6 @@ bool GSState::IsOpaque()
+@@ -9171,26 +10892,6 @@ bool GSState::IsOpaque()
  	return context->ALPHA.IsOpaque(amin, amax);
  }
  
@@ -8448,7 +8453,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  bool GSState::AA1LineCoverageFromPixelRuns()
  {
  	return AA1LineCoverageFromPixelRunsLive(PRIM->TME, m_context->TEX0.TCC);
-@@ -10035,7 +11731,21 @@ void GSState::GSPCRTCRegs::CalculateDisplayOffset(bool scanmask)
+@@ -10035,7 +11736,21 @@ void GSState::GSPCRTCRegs::CalculateDisplayOffset(bool scanmask)
  		// Ignore the lowest bit, we've already accounted for this
  		int vOffset = ((static_cast<int>(baseOffset.y) - (offsets.w * (interlaced + 1))) / (VideoModeDividers[videomode].y + 1));
  
@@ -8472,7 +8477,7 @@ index 658e7627dc0d72e82ca0188ae5455c39047eefee..19e4f2e4a99581774ec22e9bba802d4e
  			PCRTCDisplays[0].displayRect.y += vOffset - int_off[0];
  			PCRTCDisplays[0].displayRect.w += vOffset - int_off[0];
 diff --git a/pcsx2/GS/GSState.h b/pcsx2/GS/GSState.h
-index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c20230f974 100644
+index 012fae417c69291c3a90caf56f96b419aa465758..097840b0878f836e3ea265c1cf5f4b1287159526 100644
 --- a/pcsx2/GS/GSState.h
 +++ b/pcsx2/GS/GSState.h
 @@ -5,10 +5,12 @@
@@ -8608,7 +8613,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  	virtual bool IsCoverageAlphaSupported();
  	// Whether the engine builds the console's own S, T and Q planes for the current draw
  	// (GSVertexQDivide.h GSUseConsolePlane). Then the texel rounding in DrawRecordTail
-@@ -678,6 +758,16 @@ public:
+@@ -678,6 +758,18 @@ public:
  	/// Set by a renderer between a copy that arms a run and the first draw that does not continue it, so that the
  	/// draw executor asks ContinueCopyRun() only then.
  	bool m_copy_run_armed = false;
@@ -8616,6 +8621,8 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
 +	bool m_flush_hook = false;
 +	/// The kick asks the renderer whether the draw in hand is one it leaves out (PendingDrawLeftOut).
 +	bool m_kick_hook = false;
++	bool m_kick_hook_seen = false; ///< it was set since the last ChooseTransfer()
++	u8 m_transfer_wait = 0; ///< vsyncs that ChooseTransfer() has put off
 +	/// Draws the renderer keeps back (GSRendererHWDrawHold.cpp).
 +	u32 m_held_count = 0;
 +	/// The draw in hand is several of the game's, which touch no pixel twice ...
@@ -8625,7 +8632,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  	GSLocalMemory m_mem;
  	GSDrawingEnvironment m_env = {};
  	GSDrawingEnvironment m_prev_env = {};
-@@ -718,6 +808,7 @@ public:
+@@ -718,6 +810,7 @@ public:
  	__fi void SetCullGrid(const GSVertexKernels::CullGrid& grid)
  	{
  		m_cull_grid = grid;
@@ -8633,7 +8640,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  		m_track_native_draw_rect = GSConfig.UserHacks_DrawBuffering && grid.shift != 4;
  	}
  	bool m_mipmap = false;
-@@ -901,6 +992,28 @@ public:
+@@ -901,6 +994,28 @@ public:
  	/// executes the draw as the next copy of a run of copies (the hardware renderer's copy runs,
  	/// GSRendererHWCopyRuns.cpp) does all the tail would have done and returns true.
  	virtual bool ContinueCopyRun() { return false; }
@@ -8662,7 +8669,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  	virtual void PurgeTextureCache(bool sources, bool targets, bool hash_cache);
  	virtual void ReadbackTextureCache();
  	/// Writes into local memory what the hardware renderer holds for it apart from its targets (moved depth
-@@ -908,6 +1021,19 @@ public:
+@@ -908,6 +1023,19 @@ public:
  	virtual void MaterialiseHeldLocalMemory() {}
  	virtual void InvalidateVideoMem(const GIFRegBITBLTBUF& BITBLTBUF, const GSVector4i& r) {}
  	virtual void InvalidateLocalMem(const GIFRegBITBLTBUF& BITBLTBUF, const GSVector4i& r, bool clut = false) {}
@@ -8682,7 +8689,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  
  	/// True when this renderer's draws clear SCANMSK in the parse environment (the GSC_IRem hook).
  	/// The split front asks the back, and repeats the clear on its own environment.
-@@ -924,6 +1050,7 @@ public:
+@@ -924,6 +1052,7 @@ public:
  	// thread once GV7-1 lands. The executor owns the HOST->LOCAL write cursor
  	// across transfer slices.
  	void ExecTransferRecord(const GSBackQueue::TransferRecord& rec);
@@ -8690,7 +8697,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  	void SubmitMove();
  	void ExecMoveRecord(const GSBackQueue::MoveRecord& rec);
  	void SubmitClutLoad(const GIFRegTEX0& TEX0, const GIFRegTEXCLUT& TEXCLUT);
-@@ -1041,7 +1168,11 @@ public:
+@@ -1041,7 +1170,11 @@ public:
  	void CheckWriteOverlap(bool req_write, bool req_read);
  	void Write(const u8* mem, int len);
  	void Read(u8* mem, int len);
@@ -8703,7 +8710,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  
  	void SoftReset(u32 mask);
  	void WriteCSR(u32 csr) { m_regs->CSR.U32[1] = csr; }
-@@ -1068,6 +1199,25 @@ public:
+@@ -1068,6 +1201,25 @@ public:
  	void SyncAsyncReadbackMemory();
  
  	template<int index> void Transfer(const u8* mem, u32 size);
@@ -8729,7 +8736,7 @@ index 012fae417c69291c3a90caf56f96b419aa465758..1961edc32a1befb48ca0c7754803c2c2
  	int Freeze(freezeData* fd, bool sizeonly);
  	int Defrost(const freezeData* fd);
  
-@@ -1094,6 +1244,8 @@ public:
+@@ -1094,6 +1246,8 @@ public:
  	/// is false: that flag has one reader on the GPU road, and the sprite-union test behind it is
  	/// the costly part for a draw of many sprites.
  	void CalculatePrimitiveCoversWithoutGaps(bool union_cover = true);
@@ -10949,7 +10956,7 @@ index 18ae97ba5333af0003367fa9e66af4fe545f6a3a..ad37836633d6094cea69d2a63abc926d
  	GSTexture*& dTex = (m_current == m_target_tmp) ? m_merge : m_target_tmp;
  	GSVector2i s = m_current->GetSize();
 diff --git a/pcsx2/GS/Renderers/Common/GSDevice.h b/pcsx2/GS/Renderers/Common/GSDevice.h
-index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef7865f8894c 100644
+index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..739d0d7d31781fcc02244b7e3eef2811b7614c65 100644
 --- a/pcsx2/GS/Renderers/Common/GSDevice.h
 +++ b/pcsx2/GS/Renderers/Common/GSDevice.h
 @@ -112,6 +112,14 @@ enum class ShaderInterlace
@@ -10993,7 +11000,16 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  			};
  
  			struct
-@@ -1813,6 +1840,29 @@ protected:
+@@ -1608,6 +1635,8 @@ class GSDevice : public GSAlignedClass<32>
+ 	friend class GSPassScheduler;
+ 
+ public:
++	static inline bool s_fields_left_out = false; ///< fields are left out now and then (GSPictureSkip::Mixes): one may come twice in a row
++
+ 	enum class PresentResult
+ 	{
+ 		OK,
+@@ -1813,6 +1842,35 @@ protected:
  	GSTexture* m_weavebob = nullptr;
  	GSTexture* m_blend = nullptr;
  	GSTexture* m_mad = nullptr;
@@ -11014,7 +11030,13 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
 +	static inline int s_mad_index = 0; ///< the bank and the field the deinterlacing drew last
 +
 +	/// The place of a field in the history. A field that comes twice takes the place of the first one.
-+	static int NextMadIndex(int field) { return (((s_mad_index + 1) & ~1) | field) & 3; }
++	static int NextMadIndex(int field)
++	{
++		// (The second field did not: it went on to the next bank, next to a first field from before the last one.)
++		if (s_fields_left_out && (s_mad_index & 1) == field)
++			return s_mad_index;
++		return (((s_mad_index + 1) & ~1) | field) & 3;
++	}
 +	bool ResizeFields(const GSVector2i& size);
 +	void InterlaceFields(const GSVector2i& size, const GSFieldPadRows& top_pad);
 +	void RebuildField(GSTexture* merge);
@@ -11023,7 +11045,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	GSTexture* m_target_tmp = nullptr;
  	// The chain's input and output below 100% Shader Resolution (see ApplyShaderChain).
  	GSTexture* m_shader_chain_in = nullptr;
-@@ -1836,6 +1886,8 @@ protected:
+@@ -1836,6 +1894,8 @@ protected:
  	std::unique_ptr<GSRowEmitter> m_rows;
  	u64 m_rows_serial = 0; ///< raised by every DrawRow: what a backend asks about one row it may keep for that row
  	bool m_rows_defer = false;
@@ -11032,7 +11054,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	u32 m_deferred_draw_count = 0;
  	bool m_flushing = false;
  
-@@ -1844,6 +1896,37 @@ protected:
+@@ -1844,6 +1904,37 @@ protected:
  	/// earlier would let FetchSurface hand out a texture that is about to be sampled.
  	std::vector<GSTexture*> m_deferred_recycle;
  
@@ -11070,7 +11092,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	void FlushDeferredDrawsImpl();
  	bool DeferredDrawsReference(const GSTexture* tex) const;
  
-@@ -1853,6 +1936,14 @@ protected:
+@@ -1853,6 +1944,14 @@ protected:
  
  	virtual void DoMerge(GSTexture* sTex[3], GSVector4* sRect, GSTexture* dTex, GSVector4* dRect, const MergeTopBand* top_band, const GSRegPMODE& PMODE, const GSRegEXTBUF& EXTBUF, u32 c, const Filter filter) = 0;
  	virtual void DoInterlace(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect, ShaderInterlace shader, Filter filter, const InterlaceConstantBuffer& cb) = 0;
@@ -11085,7 +11107,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	virtual void DoFXAA(GSTexture* sTex, GSTexture* dTex) = 0;
  	virtual void DoShadeBoost(GSTexture* sTex, GSTexture* dTex, const float params[4]) = 0;
  	/// Run the librashader filter chain from sTex into dTex. Returns false when the
-@@ -1963,6 +2054,16 @@ protected:
+@@ -1963,6 +2062,16 @@ protected:
  	virtual bool RowsOpen() const { return false; }
  	/// A draw that is not a row: rows after it are not consecutive with the rows before it.
  	virtual void RowsOtherDraw() {}
@@ -11102,7 +11124,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	/// Recounts what is deferred after the backend opened or recorded a group of its own accord.
  	void UpdateDeferredCount();
  	/// Records the pending rows (GSRowEmitter.h), not what the render-pass scheduler holds: a backend's pass end.
-@@ -2091,11 +2192,54 @@ public:
+@@ -2091,11 +2200,54 @@ public:
  	__fi GSVSyncMode GetVSyncMode() const { return m_vsync_mode; }
  	__fi bool IsPresentThrottleAllowed() const { return m_allow_present_throttle; }
  
@@ -11158,7 +11180,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	/// Returns true if it's an OpenGL-based renderer.
  	bool UsesLowerLeftOrigin() const;
  
-@@ -2175,6 +2319,10 @@ public:
+@@ -2175,6 +2327,10 @@ public:
  	/// Enables/disables GPU frame timing.
  	virtual bool SetGPUTimingEnabled(bool enabled) = 0;
  
@@ -11169,7 +11191,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	/// Names the running game, so a device can read the game's shader packs into RAM and build the
  	/// pipelines it recorded for that game ahead of their first use. Called on the GS thread when a
  	/// renderer opens and on every game change; an empty serial (the software renderer, or no game)
-@@ -2217,6 +2365,10 @@ public:
+@@ -2217,6 +2373,10 @@ public:
  
  	void ClearRenderTarget(GSTexture* t, u32 c);
  	void ClearDepth(GSTexture* t, float d);
@@ -11180,7 +11202,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  	bool ProcessClearsBeforeCopy(GSTexture* sTex, GSTexture* dTex, const bool full_copy);
  	void InvalidateRenderTarget(GSTexture* t);
  
-@@ -2274,6 +2426,7 @@ public:
+@@ -2274,6 +2434,7 @@ public:
  	void CopyRect(GSTexture* sTex, GSTexture* dTex, const GSVector4i& r, u32 destX, u32 destY)
  	{
  		FlushDeferredDraws();
@@ -11188,7 +11210,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  		DoCopyRect(sTex, dTex, r, destX, destY);
  	}
  
-@@ -2302,6 +2455,7 @@ public:
+@@ -2302,6 +2463,7 @@ public:
  	void DrawMultiStretchRects(const MultiStretchRect* rects, u32 num_rects, GSTexture* dTex, ShaderConvertSelector shader = ShaderConvert::COPY)
  	{
  		FlushDeferredDraws();
@@ -11196,7 +11218,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  		DoDrawMultiStretchRects(rects, num_rects, dTex, shader);
  	}
  
-@@ -2312,6 +2466,7 @@ public:
+@@ -2312,6 +2474,7 @@ public:
  	void UpdateCLUTTexture(GSTexture* sTex, float sScale, u32 offsetX, u32 offsetY, GSTexture* dTex, u32 dOffset, u32 dSize)
  	{
  		FlushDeferredDraws();
@@ -11204,7 +11226,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  		DoUpdateCLUTTexture(sTex, sScale, offsetX, offsetY, dTex, dOffset, dSize);
  	}
  
-@@ -2319,6 +2474,7 @@ public:
+@@ -2319,6 +2482,7 @@ public:
  	void ConvertToIndexedTexture(GSTexture* sTex, float sScale, u32 offsetX, u32 offsetY, u32 SBW, u32 SPSM, GSTexture* dTex, u32 DBW, u32 DPSM)
  	{
  		FlushDeferredDraws();
@@ -11212,7 +11234,7 @@ index ee7ce6373a775b4166f0610dd9c2cd06ca88759c..d9f4f98978af4cfb644549b1da6fef78
  		DoConvertToIndexedTexture(sTex, sScale, offsetX, offsetY, SBW, SPSM, dTex, DBW, DPSM);
  	}
  
-@@ -2326,6 +2482,7 @@ public:
+@@ -2326,6 +2490,7 @@ public:
  	void FilteredDownsampleTexture(GSTexture* sTex, GSTexture* dTex, u32 downsample_factor, const GSVector2i& clamp_min, const GSVector4& dRect)
  	{
  		FlushDeferredDraws();
@@ -11353,10 +11375,10 @@ index 0000000000000000000000000000000000000000..4623a8a9659d40e9c8eafe3e9625ff93
 +};
 diff --git a/pcsx2/GS/Renderers/Common/GSPictureSkip.h b/pcsx2/GS/Renderers/Common/GSPictureSkip.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce15d9cc023
+index 0000000000000000000000000000000000000000..7dd86e93f2eea79faa03d99edb2ff8f14d3bf2a3
 --- /dev/null
 +++ b/pcsx2/GS/Renderers/Common/GSPictureSkip.h
-@@ -0,0 +1,595 @@
+@@ -0,0 +1,693 @@
 +// SPDX-License-Identifier: GPL-3.0+
 +// ARMSX2_GS_SKIP=1: draw every second picture only; =2: only while the game runs below its speed. The game runs on at its own pace; a skipped picture is neither drawn nor
 +// shown, so the one before it stays on the screen.
@@ -11375,6 +11397,8 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +// using is always drawn.
 +//
 +// The core option "armsx2_half_drawing" (SetWish) asks for the same while the game runs: off, always (1), automatic (2). The switch wins if it is set, be it to 0.
++// How many: with the option, or with ARMSX2_GS_SKIP_SHARE=<50 to 99>, automatic leaves out only as many pictures as the game's speed asks for (Trim), evenly
++// spread, and never so many that less than that share (in hundredths) is drawn. With the switch ARMSX2_GS_SKIP=2 alone it is every second one, as before.
 +// Two rules say when a picture may be left out; bits of ARMSX2_GS_SKIP_RULES, by default both with the option and neither with the switch:
 +// 1: Only while the game itself shows a new picture at nearly every vsync (at least 11 of the last 16, 41 a second, and the last two). A game that makes 30 a second,
 +//    or draws every second step by itself, keeps them all. New is a flip to a buffer drawn to since it was last shown, or a copy to the one display buffer
@@ -11404,6 +11428,23 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +	}
 +	/// The core option, from any thread.
 +	static void SetWish(int mode) { s_wish.store(mode, std::memory_order_relaxed); }
++
++	/// A whole picture, in the unit of the shares.
++	static constexpr u32 WHOLE = 1000;
++	/// The most that automatic leaves out.
++	static u32 Most()
++	{
++		static const u32 most = [] { const char* v = std::getenv("ARMSX2_GS_SKIP_SHARE"); return v ? WHOLE - std::clamp(static_cast<u32>(std::strtoul(v, nullptr, 10)), 50u, 99u) * 10 : 380u; }();
++		return most;
++	}
++	/// Whether automatic goes by what is needed.
++	static bool Trims()
++	{
++		static const bool trims = Switch() < 0 || std::getenv("ARMSX2_GS_SKIP_SHARE");
++		return trims;
++	}
++	/// What is left out now of the pictures that may be, but for those that repeat another one.
++	u32 Left() const { return m_mode == 2 && Trims() ? m_left : WHOLE / 2; }
 +
 +	enum Rule : u32
 +	{
@@ -11439,6 +11480,8 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +	{
 +		if (m_mode != 2 || rate <= 0)
 +			return;
++		if (Trims())
++			Trim(now, rate);
 +		const double span = now - m_window_start;
 +		if (++m_window < 30 && !(Rules() != 0 && m_window >= 10 && span > 0.75)) // (at a third of the speed 30 vsyncs take a second and a half)
 +			return;
@@ -11472,6 +11515,53 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +		{
 +			m_active = false;
 +			m_since = now;
++		}
++	}
++
++	/// At every vsync, for automatic: how much is to be left out. By half a second: how far the game has fallen behind its clock since the one before. The least lateness of each is what counts,
++	/// for single vsyncs come late and are made up for. Behind: more is left out, the more the further. In time: less, bit by bit and then faster, until it falls behind.
++	void Trim(double now, double rate)
++	{
++		if (now - m_trim_last > 2.0) // paused, or something was loaded: the clock starts anew
++		{
++			m_trim_start = m_trim_begun = now;
++			m_trim_count = m_trim_window = 0;
++			m_trim_least = 1e9;
++		}
++		m_trim_last = now;
++		m_trim_least = std::min(m_trim_least, now - m_trim_start - m_trim_count++ / rate);
++		if (++m_trim_window < 30 && !(m_trim_window >= 10 && now - m_trim_begun > 0.6)) // (far too slow: no need to wait for 30)
++			return;
++		const double before = m_trim_before, behind = (m_trim_least - before) * rate / m_trim_window;
++		const bool first = m_trim_count == m_trim_window;
++		m_trim_before = m_trim_least;
++		m_trim_begun = now;
++		m_trim_window = 0;
++		m_trim_least = 1e9;
++		if (first) // the first one has none before it
++			return;
++		if (behind > 0.02)
++		{
++			// Not at the first hitch. And few new pictures say nothing about many.
++			m_trim_slow++;
++			if (!Plenty() || (m_left == 0 && m_trim_slow < 2))
++				return;
++			m_starts += m_left == 0;
++			m_left = std::min(m_left + static_cast<u32>(std::clamp(behind * 2 * WHOLE, 20.0, 100.0)), Most());
++			m_trim_rest = 3;
++			m_trim_step = 10;
++			m_trim_ready = now + 80.0;
++		}
++		else
++		{
++			m_trim_slow = 0;
++			if (m_trim_rest != 0)
++				m_trim_rest--;
++			else if (behind < 0.008 && (Plenty() || now >= m_trim_ready))
++			{
++				m_left -= std::min(m_left, m_trim_step);
++				m_trim_step = std::min(m_trim_step + 5, 40u);
++			}
 +		}
 +	}
 +
@@ -11627,18 +11717,26 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +		m_noted_vsync = m_vsyncs;
 +		m_repeats = (m_repeats << 1) | repeat;
 +		m_misses += m_watch_vsync == m_vsyncs - 1 && !repeat;
-+		// The looking costs the EE a little. A game that shows each field of its own moment gets a second of it in five.
++		// While it goes on the looking takes a fifth of the EE's time. A game that shows each field of its own moment gets a second of it, then half a second after
++		// four, eight and every seventeen seconds.
++		if (repeat)
++			m_rest = 256;
 +		m_fruitless = repeat ? 0 : m_fruitless + 1;
-+		if (m_fruitless == 64)
++		if (m_fruitless == (m_rest == 256 ? 64 : 32))
 +		{
 +			m_fruitless = 0;
-+			m_rest_until = m_vsyncs + 256;
++			m_rest_until = m_vsyncs + m_rest;
++			m_rest = std::min(m_rest * 2, 1024u);
 +		}
 +	}
 +	/// Whether they are to be looked for.
-+	bool WantsWitness() const { return (m_rules & RepeatedFields) && (m_mode == 1 || (m_mode == 2 && m_active)) && m_field_buffers && Flips() && Often() && m_vsyncs >= m_rest_until; }
++	bool WantsWitness() const { return (m_rules & RepeatedFields) && (m_mode == 1 || (m_mode == 2 && (m_active || (Trims() && m_left != 0)))) && m_field_buffers && Flips() && Often() && m_vsyncs >= m_rest_until; }
 +	/// Every second picture is not as good as the other one of two: the beat says which.
 +	bool BeatCounts() const { return (m_rules & RepeatedFields) && Beat() && (m_repeats & 3) != 0; }
++	/// Whether both fields still come often enough to be woven when some are left out: not if it is every second one, which is always the same field. (At 400 of 1000 the
++	/// lines of the other field are a few vsyncs old at most.) Then a picture that stays gets no lines of the field that is left out: it would be the only one without
++	/// the lines of both, and thin lines would flicker.
++	bool Mixes() const { return m_mode == 2 && Trims() && Most() <= 400 && !BeatCounts(); }
 +	/// Whether the lines of a field that is left out go to the picture that stays.
 +	bool SharesFields() const { return m_rules != 0; }
 +	/// Whether the game shows enough new pictures to do without some.
@@ -11670,6 +11768,16 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +		m_drawn_at = m_copied_at = m_seen_at = {};
 +		m_new = m_elsewhere = false;
 +		m_known = 0;
++	}
++
++	/// A saved state was loaded, or the render targets are gone. The buffers were drawn before that: until they all are drawn again, a picture that is left out
++	/// shows, or the next one is blended with, what is no picture. So nothing is left out for a second.
++	void Lost()
++	{
++		Forget();
++		m_whole_until = m_vsyncs + 60;
++		m_rest = 256; // it may be another scene
++		m_rest_until = m_vsyncs;
 +	}
 +
 +	/// The copy could not be made: the rest of this picture and the next 600 are drawn.
@@ -11705,6 +11813,9 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +		m_begun_vsync = m_vsyncs;
 +		m_last_left_out = m_skipping;
 +		m_skipping = left_out;
++		// What is owed is kept for the next picture that may be left out, but no more than one.
++		const u32 owed = m_owed + Left();
++		m_owed = left_out ? owed - std::min(owed, WHOLE) : std::min(owed, WHOLE);
 +		if (left_out && BeatCounts())
 +			m_watch_vsync = m_vsyncs;
 +	}
@@ -11715,8 +11826,9 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +	/// What Pace() and the share of the draws that go to the display have come to, for the EE's books, which see neither.
 +	bool Active() const { return m_active; }
 +	u32 Direct() const { return m_direct; }
-+	void Take(bool active, u32 direct, bool plenty = true)
++	void Take(bool active, u32 direct, bool plenty = true, u32 left = 0)
 +	{
++		m_left = left;
 +		m_active = active;
 +		m_direct = direct;
 +		m_plenty_there = plenty;
@@ -11801,6 +11913,8 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +			m_mode = mode;
 +			m_active = false;
 +			m_window = m_slow_run = 0;
++			m_left = m_owed = m_trim_slow = m_trim_rest = 0;
++			m_trim_last = -1000.0;
 +			m_window_start = 0; // (the first window counts for nothing)
 +			m_since = -1000.0;
 +			m_ready_until = 0;
@@ -11888,11 +12002,14 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +		const bool by_copy = !Flips() || (Fields() && !fields);
 +		const bool blocked = Flips() ? m_picture + 1 < m_no_skip_until : m_vsyncs - m_uneven_at < 120 && (m_uneven_at != 0 || m_rules == 0);
 +		const bool beat = Flips() && BeatCounts();
-+		if (!(m_mode == 1 || (m_mode == 2 && m_active)))
++		const bool trims = m_mode == 2 && Trims() && !beat;
++		if (!(m_mode == 1 || (m_mode == 2 && (trims ? m_left != 0 : m_active))))
 +			return FastEnough;
 +		if (last_left_out)
 +			return InTurn;
-+		if (blocked)
++		if (trims && m_owed + m_left < WHOLE)
++			return FastEnough;
++		if (blocked || m_vsyncs < m_whole_until)
 +			return Unsure;
 +		if (!Plenty())
 +			return FewPictures;
@@ -11937,7 +12054,7 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +	bool m_first_run = false, m_run_left_out = false;
 +	bool m_skipping = false, m_hold = false, m_copying = false, m_active = false, m_field_buffers = false;
 +	bool m_copy = false, m_following = false, m_forgot = true;
-+	u32 m_copy_from = 0, m_copy_to = 0, m_copied_picture = 0, m_no_skip_until = 0;
++	u32 m_copy_from = 0, m_copy_to = 0, m_copied_picture = 0, m_no_skip_until = 0, m_whole_until = 0;
 +	u32 m_shown_draws = 0, m_all_draws = 0, m_direct = Rules() != 0 ? 2 : 10;
 +	int m_mode = Mode();
 +	u32 m_rules = Rules(), m_off_at = 0;
@@ -11948,12 +12065,15 @@ index 0000000000000000000000000000000000000000..0da52193d51da4fd7792939371507ce1
 +	u32 m_begins = 0, m_begun_vsync = 0; // whether a picture has begun, by vsync like m_news; the last vsync before which one has
 +	bool m_new = false, m_elsewhere = false, m_plenty_there = true;
 +	// Repetitions: bit 0 of m_repeats is the last vsync; how many there are; the vsync of the last one; the one at which one was left out.
-+	u32 m_repeats = 0, m_known = 0, m_noted_vsync = 0, m_watch_vsync = 0, m_fruitless = 0, m_rest_until = 0;
++	u32 m_repeats = 0, m_known = 0, m_noted_vsync = 0, m_watch_vsync = 0, m_fruitless = 0, m_rest_until = 0, m_rest = 256;
 +	u32 m_window = 0, m_slow_run = 0;
++	u32 m_left = 0, m_owed = 0; // Trim(): what is left out of WHOLE; how much of a picture may still be left out
++	u32 m_trim_window = 0, m_trim_count = 0, m_trim_slow = 0, m_trim_rest = 0, m_trim_step = 10;
++	double m_trim_last = -1000.0, m_trim_start = 0, m_trim_least = 1e9, m_trim_before = 0, m_trim_begun = 0, m_trim_ready = 0;
 +	double m_window_start = 0, m_since = -1000.0, m_wait = 5.0, m_ready_until = 0;
 +};
 diff --git a/pcsx2/GS/Renderers/Common/GSRenderer.cpp b/pcsx2/GS/Renderers/Common/GSRenderer.cpp
-index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab75199f2d9f85 100644
+index 6200216de4daacfc15025f6c88376ec620b4adb5..a5664f8f8fff777ff4d6d72299feb177c8b71d48 100644
 --- a/pcsx2/GS/Renderers/Common/GSRenderer.cpp
 +++ b/pcsx2/GS/Renderers/Common/GSRenderer.cpp
 @@ -25,6 +25,7 @@
@@ -12023,7 +12143,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
  	}
  
  	// Adaptive deinterlacing consumes prior fields. A skipped interlaced frame must update that
-@@ -1083,8 +1098,51 @@ static GSVector4 RemotePlayArea(const GSVector4& draw_rect)
+@@ -1083,8 +1098,52 @@ static GSVector4 RemotePlayArea(const GSVector4& draw_rect)
  }
  #endif
  
@@ -12033,6 +12153,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
 +	if (VU1Skip::g_mode.load(std::memory_order_relaxed) == VU1Skip::Off)
 +		return;
 +	VU1Skip::g_from_gs.active.store(m_picture_skip.Active(), std::memory_order_relaxed);
++	VU1Skip::g_from_gs.left.store(m_picture_skip.Left(), std::memory_order_relaxed);
 +	VU1Skip::g_from_gs.direct.store(m_picture_skip.Direct(), std::memory_order_relaxed);
 +	VU1Skip::g_from_gs.plenty.store(m_picture_skip.Plenty(), std::memory_order_relaxed);
 +	VU1Skip::g_from_gs.failed_copies.store(m_picture_skip.m_failed, std::memory_order_relaxed);
@@ -12041,7 +12162,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
 +/// The render targets are wiped. The EE's books (VU1Skip.h) have to forget what they know of them too.
 +void GSRenderer::ForgetPictures()
 +{
-+	m_picture_skip.Forget();
++	m_picture_skip.Lost();
 +	VU1Skip::g_from_gs.forgets.fetch_add(1, std::memory_order_relaxed);
 +}
 +
@@ -12075,7 +12196,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
  	s_vsync_count++;
  
  	if (GSConfig.ShouldDump(s_n, g_perfmon.GetFrame()))
-@@ -1147,6 +1205,68 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
+@@ -1147,6 +1206,70 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
  	// Manual skipping omits presentation only. Platform-opted FPS caps may additionally omit final
  	// composition after Merge() has verified the current outputs; emulation and GS writes still run.
  	bool fps_cap_present_skip = false;
@@ -12094,8 +12215,10 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
 +	// display, and the two be woven together for as long as it stays. So it gets both when it is shown; or, if it was not known then
 +	// that it stays, it is shown once more now.
 +	const bool two_fields = m_picture_skip.SharesFields() && m_regs->SMODE2.INT && m_regs->SMODE2.FFMD && GSConfig.InterlaceMode != GSInterlaceMode::Off;
-+	const bool show_again = two_fields && m_repeat_field && !m_fields_filled;
-+	m_fill_fields = show_again || (two_fields && !picture_hold && !repeat_hold && m_picture_skip.NextLeftOut());
++	const bool fill = two_fields && !m_picture_skip.Mixes();
++	const bool show_again = fill && m_repeat_field && !m_fields_filled;
++	m_fill_fields = show_again || (fill && !picture_hold && !repeat_hold && m_picture_skip.NextLeftOut());
++	GSDevice::s_fields_left_out = two_fields && !fill && m_picture_skip.On();
 +	m_fields_filled = m_fill_fields || (m_fields_filled && (picture_hold || repeat_hold));
 +	if ((picture_hold || repeat_hold) && !show_again)
 +		skip_frame = true;
@@ -12129,9 +12252,9 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
 +	}
 +	if (m_picture_skip.On() && (s_vsync_count % 600) == 0)
 +	{
-+		Console.WriteLn("GSSKIP: started %u times, failed copies %u, to the display %u%%, flips %u (fields %u), pictures drawn %u skipped %u, draws done %u skipped %u; "
++		Console.WriteLn("GSSKIP: leaves out %u of 1000, started %u times, failed copies %u, to the display %u%%, flips %u (fields %u), pictures drawn %u skipped %u, draws done %u skipped %u; "
 +			"new pictures a second %.1f; drawn because the last was not %u, fast enough %u, too few new ones %u, straight to the display %u, new field %u, more in it than in the next %u, unsure %u; new but left out %u",
-+			m_picture_skip.m_starts, m_picture_skip.m_failed, m_picture_skip.m_shown_share, m_picture_skip.m_flips, m_picture_skip.m_fields, m_picture_skip.m_pictures[0],
++			m_picture_skip.Left(), m_picture_skip.m_starts, m_picture_skip.m_failed, m_picture_skip.m_shown_share, m_picture_skip.m_flips, m_picture_skip.m_fields, m_picture_skip.m_pictures[0],
 +			m_picture_skip.m_pictures[1], m_picture_skip.m_draws[0], m_picture_skip.m_draws[1], m_picture_skip.m_new_pictures * VMManager::GetFrameRate() / 600.0f,
 +			m_picture_skip.m_reasons[GSPictureSkip::InTurn], m_picture_skip.m_reasons[GSPictureSkip::FastEnough], m_picture_skip.m_reasons[GSPictureSkip::FewPictures],
 +			m_picture_skip.m_reasons[GSPictureSkip::Straight], m_picture_skip.m_reasons[GSPictureSkip::NewField], m_picture_skip.m_reasons[GSPictureSkip::OnlyHere], m_picture_skip.m_reasons[GSPictureSkip::Unsure], m_picture_skip.m_misses);
@@ -12144,7 +12267,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
  	{
  		const u32 manual_skip = GSGetManualFrameSkip();
  		if (manual_skip > 0)
-@@ -1211,7 +1331,22 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
+@@ -1211,7 +1334,22 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
  		!GSConfig.ShouldDump(s_n, g_perfmon.GetFrame()) && g_gs_device->GetCurrent() != nullptr;
  
  	bool merged_frame;
@@ -12168,7 +12291,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
  	{
  		// Compile-time specialization leaves the default 60 FPS path with the same
  		// full Merge() work and no per-frame merge-mode checks.
-@@ -1291,9 +1426,9 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
+@@ -1291,9 +1429,9 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
  		// Little bit ugly, but we can't do CAS inside the render pass.
  		GSVector4i src_rect;
  		GSVector4 src_uv, draw_rect;
@@ -12180,7 +12303,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
  		{
  #ifdef ENABLE_VULKAN
  			// Libretro: the output canvas is a backbuffer this side sizes, not
-@@ -1305,8 +1440,8 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
+@@ -1305,8 +1443,8 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
  			if (VKLibretro::Active)
  			{
  				const float aspect = GetCurrentAspectRatioFloat(GetVideoMode() == GSVideoMode::SDTV_480P);
@@ -12191,7 +12314,7 @@ index 6200216de4daacfc15025f6c88376ec620b4adb5..3d63b6fddd47bb3856c052627fab7519
  				if (fwidth / fheight >= aspect)
  					fheight = fwidth / aspect;
  				else
-@@ -1325,14 +1460,25 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
+@@ -1325,14 +1463,25 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
  			}
  #endif
  
@@ -14600,10 +14723,10 @@ index 17b91f62d8654bd831a67a4499af085e964a4d5e..d86198b3a74be1ee441f40aec0b87fd7
  		std::memcpy(&d.out_bytes[i * GS_BLOCK_SIZE], vm + static_cast<size_t>(d.out_blocks[i]) * GS_BLOCK_SIZE, GS_BLOCK_SIZE);
 diff --git a/pcsx2/GS/Renderers/HW/GSRendererHWDrawHold.cpp b/pcsx2/GS/Renderers/HW/GSRendererHWDrawHold.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..a39e4b52026bd9d95c4bb0694ed66c447753107a
+index 0000000000000000000000000000000000000000..3b4812fcaff964b9eaba51053e0287a3825159f3
 --- /dev/null
 +++ b/pcsx2/GS/Renderers/HW/GSRendererHWDrawHold.cpp
-@@ -0,0 +1,1494 @@
+@@ -0,0 +1,1497 @@
 +// SPDX-License-Identifier: GPL-3.0+
 +
 +// Draws kept back (ARMSX2_GS_DRAWHOLD) and draws left out early (ARMSX2_GS_SKIP_LIGHT).
@@ -14959,6 +15082,7 @@ index 0000000000000000000000000000000000000000..a39e4b52026bd9d95c4bb0694ed66c44
 +
 +	// The draw buffers keep several draws open, which the kick could not tell apart.
 +	m_kick_hook = s_skip_light && m_ask_ahead_allowed && m_picture_skip.Skipping() && !GSConfig.UserHacks_DrawBuffering;
++	m_kick_hook_seen |= m_kick_hook;
 +}
 +
 +/// The part of HoldDraw()'s conditions that says that Draw() would ask about the picture too: a plain sprite draw.
@@ -15616,6 +15740,7 @@ index 0000000000000000000000000000000000000000..a39e4b52026bd9d95c4bb0694ed66c44
 +	m_v.XYZ.U64 = t[4].XYZ.U64;
 +	m_v.UV = t[3].UV.U32[0] & 0x3fff3fff;
 +	m_kick_hook = s_skip_light && m_ask_ahead_allowed && m_picture_skip.Skipping();
++	m_kick_hook_seen |= m_kick_hook;
 +	return n;
 +}
 +
@@ -15690,6 +15815,7 @@ index 0000000000000000000000000000000000000000..a39e4b52026bd9d95c4bb0694ed66c44
 +	m_prev_env.CTXT[ctxt].SCISSOR = (r - length)->r.SCISSOR;
 +	m_prev_env.CTXT[ctxt].UpdateScissor();
 +	m_kick_hook = s_skip_light && m_ask_ahead_allowed && m_picture_skip.Skipping();
++	m_kick_hook_seen |= m_kick_hook;
 +	return n;
 +}
 +
@@ -42461,7 +42587,7 @@ index 705429d092644c82704fc573fb8de0ae8ef1da0f..9f20c68455fbb520066bd5d0da3040d6
  	// Live-game capture probe — mirror of the mVU JIT-side probe in mVUexecute
 diff --git a/pcsx2/VU1Skip.cpp b/pcsx2/VU1Skip.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d6c672f4249cc8ac7bf64d0fb029043299e5eb3
+index 0000000000000000000000000000000000000000..c13d5e3894e25515b29485a3bc415e9b1c001668
 --- /dev/null
 +++ b/pcsx2/VU1Skip.cpp
 @@ -0,0 +1,832 @@
@@ -43021,7 +43147,7 @@ index 0000000000000000000000000000000000000000..8d6c672f4249cc8ac7bf64d0fb029043
 +		const auto r = [&](u32 at) { u64 v; std::memcpy(&v, regs + at, 8); return v; };
 +		const u64 pmode = r(0x00), smode2 = r(0x20);
 +		const auto take = [] { ee.feed.books.Take(g_from_gs.active.load(std::memory_order_relaxed), g_from_gs.direct.load(std::memory_order_relaxed),
-+			g_from_gs.plenty.load(std::memory_order_relaxed)); };
++			g_from_gs.plenty.load(std::memory_order_relaxed), g_from_gs.left.load(std::memory_order_relaxed)); };
 +		take();
 +		ee.feed.VSync((pmode & 1) ? static_cast<u32>(r(0x70) & 0x1ff) : Feed::NONE, (pmode & 2) ? static_cast<u32>(r(0x90) & 0x1ff) : Feed::NONE,
 +			(smode2 & 3) == 3, [](u32) { BeginPicture(); });
@@ -43299,10 +43425,10 @@ index 0000000000000000000000000000000000000000..8d6c672f4249cc8ac7bf64d0fb029043
 +} // namespace VU1Skip
 diff --git a/pcsx2/VU1Skip.h b/pcsx2/VU1Skip.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..4a44a16de8d81a03ff22142148158428b1792957
+index 0000000000000000000000000000000000000000..4c842e1c8d99f50676c4c90470f3468dcfc2d7de
 --- /dev/null
 +++ b/pcsx2/VU1Skip.h
-@@ -0,0 +1,560 @@
+@@ -0,0 +1,561 @@
 +// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
 +// SPDX-License-Identifier: GPL-3.0+
 +
@@ -43417,7 +43543,7 @@ index 0000000000000000000000000000000000000000..4a44a16de8d81a03ff22142148158428
 +		/// A save state was loaded, or the render targets are gone: what the registers hold is not known until they are written again.
 +		void Forget()
 +		{
-+			books.Forget();
++			books.Lost();
 +			m_left_out = false;
 +			m_frame[0] = m_frame[1] = NONE;
 +			m_page = NONE;
@@ -43725,6 +43851,7 @@ index 0000000000000000000000000000000000000000..4a44a16de8d81a03ff22142148158428
 +		std::atomic<u32> failed_copies{0};
 +		std::atomic<u32> forgets{0}; // how often the render targets were wiped
 +		std::atomic<u32> direct{10};
++		std::atomic<u32> left{0}; // GSPictureSkip::Left
 +		std::atomic<bool> active{false};
 +		std::atomic<bool> plenty{true}; // the game shows enough new pictures
 +		std::atomic<bool> witness{false}; // repetitions are to be looked for
@@ -78000,10 +78127,10 @@ index 0000000000000000000000000000000000000000..870640b3c74b0ada55734183594a232a
 +} // namespace
 diff --git a/tests/ctest/core/gs/gs_picture_skip_tests.cpp b/tests/ctest/core/gs/gs_picture_skip_tests.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..4772f2a804b1877b4bf839a9b12678fc5a334dfd
+index 0000000000000000000000000000000000000000..38a318431737f6ddefb18ec3a749bb349d099d61
 --- /dev/null
 +++ b/tests/ctest/core/gs/gs_picture_skip_tests.cpp
-@@ -0,0 +1,697 @@
+@@ -0,0 +1,837 @@
 +// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
 +// SPDX-License-Identifier: GPL-3.0+
 +
@@ -78420,6 +78547,68 @@ index 0000000000000000000000000000000000000000..4772f2a804b1877b4bf839a9b12678fc
 +}
 +
 +// Off, the books are not kept, and nothing asks the EE for anything.
++// After a saved state is loaded nothing is left out until the buffers are drawn again.
++TEST(GsPictureSkip, AllPicturesAfterALoad)
++{
++	NEEDS_THE_OPTION();
++	for (const bool flips : {false, true})
++	{
++		Machine m;
++		u32 front = 0, left_out = 0;
++		const auto vsync = [&] {
++			if (!flips)
++				return m.CopyVsync(true, true);
++			m.picture++;
++			for (u32 k = 0; k < PARTS; k++)
++			{
++				m.Draw(WORK, front, -1, m.picture, k);
++				left_out += m.left_out;
++			}
++			front ^= OTHER;
++			m.books.VSync(front, NONE, false);
++		};
++		for (u32 i = 0; i < 600; i++)
++			vsync();
++		EXPECT_GT(m.held + left_out, 200u) << flips;
++		m.books.Lost();
++		m.held = left_out = 0;
++		for (u32 i = 0; i < 55; i++)
++			vsync();
++		EXPECT_EQ(m.held + left_out, 0u) << flips;
++		for (u32 i = 0; i < 600; i++)
++			vsync();
++		EXPECT_GT(m.held + left_out, 200u) << flips;
++		EXPECT_EQ(m.wrong, "") << flips;
++	}
++}
++
++// Fields that never repeat are looked at less and less; the first repeats that are seen bring the looking back.
++TEST(GsPictureSkip, FruitlessLookingGetsRare)
++{
++	NEEDS_THE_OPTION();
++	FieldGame g;
++	g.Go(200);
++	GSPictureSkip& b = g.m.books;
++	const auto watched = [&](u32 vsyncs, u32 repeats_from) {
++		u32 n = 0;
++		for (u32 i = 0; i < vsyncs; i++)
++		{
++			if (b.WantsWitness())
++			{
++				n++;
++				b.NoteRepeat(i >= repeats_from && (i & 1));
++			}
++			g.m.FlipVsync(true, true);
++		}
++		return n;
++	};
++	watched(2400, ~0u);
++	EXPECT_LE(watched(4400, ~0u), 200u);
++	EXPECT_GE(watched(2400, 0), 1200u);
++	b.Lost();
++	EXPECT_GE(watched(100, ~0u), 20u);
++}
++
 +TEST(GsPictureSkip, OffIsOff)
 +{
 +	NEEDS_THE_OPTION();
@@ -78430,6 +78619,84 @@ index 0000000000000000000000000000000000000000..4772f2a804b1877b4bf839a9b12678fc
 +	EXPECT_FALSE(g.m.books.WantsWitness());
 +	EXPECT_EQ(g.m.held, 0u);
 +	EXPECT_EQ(g.m.books.m_draws[0] + g.m.books.m_draws[1], 0u);
++}
++
++/// A game whose vsync takes as long as its picture: `whole` vsyncs of 1/60 s if it is drawn, `rest` if it is left out; the limiter waits for the rest.
++struct Load
++{
++	double whole, rest, jitter = 0;
++	double now = 100.0, due = 100.0;
++	std::mt19937 random{7};
++	double Step(bool left_out)
++	{
++		now = std::max(now + (left_out ? rest : whole) / 60.0, due);
++		due = std::max(due + 1.0 / 60.0, now - 2.0 / 60.0); // (it makes up for two vsyncs)
++		return now + jitter * std::uniform_real_distribution<>(0, 1)(random);
++	}
++};
++
++// Automatic leaves out what is needed for the speed and little more, evenly spread, never two in a row, and never more than its limit; nothing old or torn is shown.
++TEST(GsPictureSkip, AutomaticLeavesOutWhatIsNeeded)
++{
++	NEEDS_THE_OPTION();
++	GSPictureSkip::SetWish(2);
++	for (const bool flips : {false, true})
++	{
++		for (const double whole : {0.9, 1.04, 1.1, 1.2, 1.5})
++		{
++			Machine m;
++			Load load{whole, 0.6, 0.005};
++			const auto vsync = [&](u32) {
++				m.books.Pace(load.Step(m.left_out), 60.0);
++				if (!flips)
++					return m.CopyVsync(true, true), void();
++				// Drawn elsewhere, copied to the buffers that are shown in turn, a field each.
++				const u32 front = m.back ^ OTHER;
++				m.picture++;
++				for (u32 i = 0; i < PARTS; i++)
++					m.Draw(WORK, front, -1, m.picture, i);
++				m.Draw(m.back, front, WORK, m.picture, 0);
++				m.VSync(front, true);
++				m.back = front;
++			};
++			Play(m, 1800, vsync);
++			const double from = load.now;
++			const std::string s = Play(m, 3600, vsync);
++			const double left = Count(s, 'x') / 3600.0, need = std::clamp((whole - 1.0) / (whole - 0.6), 0.0, 0.38), speed = 3600 / (load.now - from);
++			EXPECT_GE(left, need - 0.02) << whole << s.substr(0, 200);
++			EXPECT_LE(left, need == 0 ? 0.0 : need + 0.05) << whole << s.substr(0, 200);
++			if (whole < 1.3)
++				EXPECT_GE(speed, 59.4) << whole;
++			EXPECT_EQ(s.find("xx"), std::string::npos) << s;
++			if (left > 0.3)
++				EXPECT_EQ(s.find("dddd"), std::string::npos) << s;
++			EXPECT_EQ(m.wrong, "") << whole << (flips ? " flips" : " copies");
++			load.whole = 0.9;
++			Play(m, 1200, vsync);
++			EXPECT_EQ(Count(Play(m, 1200, vsync), 'x'), 0u) << "all of them again";
++		}
++	}
++	GSPictureSkip::SetWish(1);
++}
++
++// A field that repeats another one costs nothing: all of those are left out as soon as the game is slow.
++TEST(GsPictureSkip, AutomaticLeavesOutEveryRepeatedField)
++{
++	NEEDS_THE_OPTION();
++	GSPictureSkip::SetWish(2);
++	FieldGame g;
++	double now = 100.0;
++	std::string s;
++	for (u32 i = 0; i < 800; i++)
++	{
++		now += 1.0 / 50;
++		g.m.books.Pace(now, 60.0);
++		s += g.Go(1);
++	}
++	s = s.substr(600);
++	EXPECT_EQ(Count(s, 'x'), 100u) << s;
++	EXPECT_EQ(s.find("xx"), std::string::npos) << s;
++	GSPictureSkip::SetWish(1);
 +}
 +
 +// Automatic: only while the game is slow, whatever pauses there are.
@@ -78453,7 +78720,7 @@ index 0000000000000000000000000000000000000000..4772f2a804b1877b4bf839a9b12678fc
 +	EXPECT_EQ(Count(Play(m, 1200, at(60)), 'x'), 0u);
 +	const std::string slow = Play(m, 300, at(30));
 +	EXPECT_LE(slow.find('x'), 100u) << "after two seconds";
-+	EXPECT_GE(Count(slow, 'x'), 95u);
++	EXPECT_GE(Count(slow, 'x'), 65u); // a little more than a third at most
 +	Play(m, 700, at(60));
 +	EXPECT_EQ(Count(Play(m, 60, at(60)), 'x'), 0u) << "fast enough again";
 +	EXPECT_EQ(m.wrong, "");

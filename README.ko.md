@@ -3,7 +3,7 @@
 <p align="center"><img src="assets/banner.svg" width="100%" alt="2wist, RG DS 시리즈용 PS2 에뮬레이터, 개발 중"></p>
 
 <p align="center">
-  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.2"><img src="https://img.shields.io/badge/릴리즈-0.1.2-FF4562" alt="릴리즈: 0.1.2"></a>
+  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.3"><img src="https://img.shields.io/badge/릴리즈-0.1.3-FF4562" alt="릴리즈: 0.1.3"></a>
   <a href="https://github.com/ievy3/2wist/releases"><img src="https://img.shields.io/github/downloads/ievy3/2wist/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=7C62BE&amp;cacheSeconds=3600" alt="다운로드"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/라이선스-GPL--3.0--or--later-2A1A52" alt="라이선스: GPL-3.0-or-later"></a>
 </p>
@@ -12,9 +12,9 @@
 
 <p align="center"><sub>Sony Interactive Entertainment, Anbernic과 관계없는 독립 프로젝트입니다. 게임과 BIOS는 들어 있지 않습니다.</sub></p>
 
-<p align="center"><strong>0.1.2</strong> · RG DS용 시험판 · BananaOS 0.8.1에서 시험</p>
+<p align="center"><strong>0.1.3</strong> · RG DS용 시험판 · BananaOS 0.8.1에서 시험</p>
 
-<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.2/2wist-v0.1.2-BananaOS-RG-DS.zip"><strong>내려받기</strong></a> · <a href="#설치">설치 방법</a> · <a href="docs/guide.ko.md">사용 설명서</a> · <a href="docs/releases/v0.1.2.ko.md">배포 안내</a></p>
+<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.3/2wist-v0.1.3-BananaOS-RG-DS.zip"><strong>내려받기</strong></a> · <a href="#설치">설치 방법</a> · <a href="docs/guide.ko.md">사용 설명서</a> · <a href="docs/releases/v0.1.3.ko.md">배포 안내</a></p>
 
 <p align="center">
   <a href="assets/screenshots/v0.1.0/ko/list.png"><img src="assets/screenshots/v0.1.0/ko/list.png" width="46%" alt="위 화면에 표지가 나오는 게임 목록"></a>
@@ -59,7 +59,7 @@
 
 ## 설치
 
-1. [`2wist-v0.1.2-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.2/2wist-v0.1.2-BananaOS-RG-DS.zip)을 받으세요. 기기 전원을 끄고 SD카드 1을 꺼냅니다.
+1. [`2wist-v0.1.3-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.3/2wist-v0.1.3-BananaOS-RG-DS.zip)을 받으세요. 기기 전원을 끄고 SD카드 1을 꺼냅니다.
 2. PC에서 카드 1의 **데이터 영역**을 엽니다. `roms`와 `banana` 폴더가 있는 곳입니다. ZIP 안의 `2wist`와 `store` 폴더를 맨 위에 복사해 기존 폴더와 합치세요.
 3. BIOS(`.bin`)는 `roms/ps2/bios`에, 게임은 `roms/ps2`에 넣습니다. 카드 1과 2 어느 쪽이든 됩니다. CHD, ISO, CSO, BIN, IMG를 읽습니다.
 4. 카드를 다시 넣고 전원을 켠 뒤 **앱 → 2wist**를 엽니다. 보이지 않으면 기기를 다시 시작하세요.
@@ -102,6 +102,6 @@
 
 2wist는 [GNU GPL 3판 이상](LICENSE)을 따르는 자유 소프트웨어입니다. 외부 구성 요소는 각자의 라이선스를 따릅니다. [다른 사람이 만든 부분](THIRD_PARTY.md)을 보세요.
 
-[빌드](docs/build.md) · [코어 변경](core) · [드라이버 변경](drivers/mesa) · [실행기](launcher) · [소스 묶음](https://github.com/ievy3/2wist/releases/download/v0.1.2/2wist-v0.1.2-source.tar.xz) · [다른 사람이 만든 부분](THIRD_PARTY.md)
+[빌드](docs/build.md) · [코어 변경](core) · [드라이버 변경](drivers/mesa) · [실행기](launcher) · [소스 묶음](https://github.com/ievy3/2wist/releases/download/v0.1.3/2wist-v0.1.3-source.tar.xz) · [다른 사람이 만든 부분](THIRD_PARTY.md)
 
 <sub>PlayStation과 PS2는 Sony Interactive Entertainment의 상표입니다.</sub>
