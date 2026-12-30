@@ -23,7 +23,7 @@ struct gopt { const char *key, *name, *name_en, *hint, *def; int flags; const ch
 #define GOPT_SWITCH_EN {"Off", "On"}
 
 static const struct gopt gopts[] = {
-    {"armsx2_half_drawing", "절반 그리기", "Half drawing", "속도를 위해 그림 일부를 건너뜀", "off", 0,
+    {"armsx2_half_drawing", "절반 그리기", "Half drawing", "속도를 위해 그림 일부를 건너뜀", "automatic", 0,
      {"off", "automatic", "always"}, {"꺼짐", "느릴 때만", "항상"}, {"Off", "When slow", "Always"}},
     {"armsx2_pixel_method", "새 픽셀 방식", "New pixel method", "빠름, 색이 아주 조금 달라짐", "enabled", 0,
      {"enabled", "disabled"}, {"켜짐", "꺼짐"}, {"On", "Off"}},
@@ -31,6 +31,8 @@ static const struct gopt gopts[] = {
      {"50%", "60%", "75%", "100%", "130%", "180%", "300%"}, {"50%", "60%", "75%", "100%", "130%", "180%", "300%"}, {"50%", "60%", "75%", "100%", "130%", "180%", "300%"}},
     {"armsx2_ee_cycle_skip", "EE 사이클 건너뛰기", "EE cycle skip", "무거운 게임용, 게임이 깨질 수 있음", "disabled", GOPT_GAME_ONLY,
      {"disabled", "mild", "moderate", "maximum"}, {"꺼짐", "약하게", "중간", "최대"}, {"Off", "Mild", "Moderate", "Maximum"}},
+    {"armsx2_game_speed", "게임별 속도 개선", "Per-game speed", "무거운 게임 몇 개만, 다시 켤 때 적용", "enabled", 0,
+     {"enabled", "disabled"}, {"켜짐", "꺼짐"}, {"On", "Off"}},
     {"twist_fps", "속도 숫자 보기", "Speed numbers", "위 화면 구석에", "off", 0, {"off", "on"}, GOPT_SWITCH_KO, GOPT_SWITCH_EN},
     {"twist_screenoff", "화면 자동 끄기", "Screen off when idle", "누르지 않으면 불빛만 끔, 게임은 계속", "5", 0,
      {"off", "1", "3", "5", "10", "15", "30"}, {"꺼짐", "1분", "3분", "5분", "10분", "15분", "30분"}, {"Off", "1 min", "3 min", "5 min", "10 min", "15 min", "30 min"}},
@@ -102,7 +104,7 @@ enum { GOPT_CATS = 4, CAT_COMMON = 0, CAT_GRAPHICS, CAT_CONTROLS, CAT_SYSTEM };
 static const char *const gopt_cats[GOPT_CATS] = {"공통", "그래픽", "조작", "시스템"}, *const gopt_cats_en[GOPT_CATS] = {"General", "Graphics", "Controls", "System"};
 static inline int gopt_cat(int i) {
     static const char *const graphics[] = {"armsx2_half_drawing", "armsx2_pixel_method", "armsx2_deinterlacing", "armsx2_blending_accuracy", "armsx2_texture_filtering", "armsx2_widescreen_patches"};
-    static const char *const sys[] = {"armsx2_ee_cycle_rate", "armsx2_ee_cycle_skip", "armsx2_fast_boot", "armsx2_cheats", "twist_ram"};
+    static const char *const sys[] = {"armsx2_ee_cycle_rate", "armsx2_ee_cycle_skip", "armsx2_game_speed", "armsx2_fast_boot", "armsx2_cheats", "twist_ram"};
     if (gopts[i].flags & GOPT_ADVANCED) return CAT_SYSTEM;
     const char *k = gopts[i].key;
     if (!strncmp(k, "twist_map_", 10) || !strcmp(k, "twist_dpad") || !strcmp(k, "twist_deadzone") || !strcmp(k, "twist_rsens") || !strcmp(k, "twist_abxy")) return CAT_CONTROLS;

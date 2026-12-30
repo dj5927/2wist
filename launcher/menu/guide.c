@@ -302,6 +302,17 @@ static void cycles(canvas *c,const struct guide *g,int rate) {
     }
     cap(ui_text("효과 예시"),F_INFO,16,320,395,CENTER,440,g->muted);
 }
+static void game_speed(canvas *c,const struct guide *g) {
+    // The way a heavy game gets in the same time, without and with it. Illustrative.
+    for(int i=0;i<2;i++) {
+        uint32_t col=(g->index==0)==i?g->accent:g->muted;
+        int y=239+i*85;
+        cap(ui_text(gopts[g->option].word[!i]),F_LIST,18,50,y,LEFT,117,col);
+        for(int j=0;j<(i?54:33);j++) tile(c,185+j*7,y-(j%5?12:21),4,j%5?24:42,2,col);
+        tile(c,185,y+26,417,2,1,g->line);
+    }
+    cap(ui_text("효과 예시"),F_INFO,16,320,395,CENTER,440,g->muted);
+}
 static void slash(canvas *c,int x,int y,int dx,int dy,uint32_t col) {
     const float p[][3]={{(x-dx)*1.6f,(y+dy)*1.6f,7},{(x+dx)*1.6f,(y-dy)*1.6f,7}};
     stroke(c,p,2,0,col);
@@ -746,6 +757,7 @@ void guide_draw(canvas *c, const struct guide *g) {
     else if (!strcmp(k,"twist_screenoff")) screen_off(c,g);
     else if (!strcmp(k,"armsx2_ee_cycle_rate")) cycles(c,g,1);
     else if (!strcmp(k,"armsx2_ee_cycle_skip")) cycles(c,g,0);
+    else if (!strcmp(k,"armsx2_game_speed")) game_speed(c,g);
     else if (!strcmp(k,"armsx2_fast_boot")) launch_path(c,g,1);
     else if (!strcmp(k,"armsx2_cheats")) launch_path(c,g,0);
     else if (!strcmp(k,"twist_ram")) memory(c,g);

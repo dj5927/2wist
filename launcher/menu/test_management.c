@@ -62,7 +62,7 @@ int main(void) {
             assert(!strcmp(v,gopt_next(i,gopt_next(i,v,1),-1)));
         }
     }
-    assert(core==27 && advanced==17);
+    assert(core==28 && advanced==17);
     // Covers: the one that is shown goes, only that one, and it does not come back by itself
     struct game *g=exact(one); char p[COVER_PATH],got[200],own[200];
     assert(!mkdir("data/2wist/covers",0700) && !mkdir("data/2wist/covers/got",0700));
@@ -81,5 +81,5 @@ int main(void) {
     assert(!unlink("pcsx2/bios/Test.BIN") && !unlink("pcsx2/bios/one.bin") && !unlink("pcsx2/bios/x.NVM"));
     for(int i=(int)(sizeof paths/sizeof *paths)-1;i>=0;i--) assert(!rmdir(paths[i]));
     assert(!chdir("/") && !rmdir(temp));
-    puts("SD1 + SD2, title edit/reset, safe deletion of games and covers, BIOS, all 27 core keys passed");
+    puts("SD1 + SD2, title edit/reset, safe deletion of games and covers, BIOS, all 28 core keys passed");
 }

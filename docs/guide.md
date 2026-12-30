@@ -2,7 +2,7 @@
 
 # 2wist user guide
 
-For version 0.1.4 · [Install](../README.md#install) · [Release notes](releases/v0.1.4.md)
+For version 0.1.5 · [Install](../README.md#install) · [Release notes](releases/v0.1.5.md)
 
 [First start](#first-start) · [Game list](#game-list) · [During a game](#during-a-game) · [Settings](#settings) · [Sticks and buttons](#sticks-and-buttons) · [Covers](#covers) · [Saves and backup](#saves-and-backup) · [Troubleshooting](#troubleshooting)
 
@@ -65,12 +65,13 @@ The dashboard on the lower screen shows:
 
 | Setting | What it does |
 | --- | --- |
-| **Half drawing** | Leaves out some pictures for speed. Less smooth, but heavy games run closer to their speed. **When slow** leaves out only as many as needed, **Always** draws every second picture. Default: off |
+| **Half drawing** | Leaves out some pictures for speed. Less smooth, but heavy games run closer to their speed. **When slow** leaves out only as many as needed, and none while a game is at full speed. **Always** draws every second picture, **Off** draws all of them. Default: when slow |
 | **New pixel method** | Faster drawing with a very small change in color. Default: on |
 | **Internal resolution** | 1x to 4x, in Advanced. 1x is right for the RG DS; higher values cost a lot of speed |
 | **Widescreen patches** | For games that have one. Restart the game |
 | **Cheats** | For games with a cheat file |
 | **EE cycle rate**, **EE cycle skip** | Can make a heavy game faster and can break it. Only for one game at a time |
+| **Per-game speed** | In System. Extra help for a few heavy games that 2wist knows: the game moves faster, partly by drawing fewer pictures. Other games are not touched. Restart the game. Default: on |
 | **Fast-forward speed** | 1.5x, 2x, 3x or no limit |
 | **Memory use** | In System. Automatic, normal or saving. Saving uses about 45 MB less and may be a little slower. Automatic chooses saving on handhelds with 1 GB of memory and normal on the RG DS. Restart the game. Default: automatic |
 | **Screen off when idle** | Turns off only the light of the screens after 1 to 30 minutes without input. The game goes on. The first press only turns the light on. Default: 5 minutes |
@@ -118,7 +119,8 @@ Copy the whole `2wist` folder to keep everything. Save in the game itself as wel
 | 2wist is not in Apps | Restart the handheld. Check that `store/tiles/2wist.sh` and `2wist/app/2wist` exist on card 1 |
 | The list is empty | Put the games into `roms/ps2`, not beside it |
 | The BIOS is not accepted | Dump it again from your console as one `.bin` file of 4 to 8 MB |
-| A game is slow | Set **Half drawing** to **When slow**. Keep the internal resolution at 1x |
+| A game is slow | Leave **Half drawing** on **When slow** and the internal resolution at 1x. **Always** may help a little more |
+| A game is not smooth enough | Set **Half drawing** to **Off**. Heavy games then run slower |
 | The picture is wrong | Turn off **New pixel method** for this game, then raise **Blending accuracy** |
 | The camera moves by itself | Calibrate the sticks or raise the dead zone |
 | The screens went dark | Press any button. Change **Screen off when idle** if it is too early |
