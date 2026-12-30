@@ -64,9 +64,9 @@ static void ended(void) {
     from = -1; *line = 0; if (pid > 0) { kill(-pid, SIGKILL); kill(pid, SIGKILL); while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {} }
     pid = 0;
 }
-int fetch_start(void) {
+int fetch_start(int automatic) {
     struct list l = {0}; int p[2]; if (fetch_state == FETCH_BUSY) return 1;
-    for (int i = 0; i < n_games; i++) if (cover_missing(&games[i]) && list_find(&l, games[i].number) < 0) list_add(&l, games[i].number);
+    for (int i = 0; i < n_games; i++) if (cover_missing(&games[i]) && !(automatic && cover_dropped(games[i].number)) && list_find(&l, games[i].number) < 0) list_add(&l, games[i].number);
     if (!l.n) return 0;
     if (pipe2(p, O_CLOEXEC)) { list_free(&l); return 0; }
     fetch_all = l.n; fetch_n = fetch_got = 0; pid_t me = getpid(); pid = fork();

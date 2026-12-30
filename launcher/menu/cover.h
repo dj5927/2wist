@@ -21,5 +21,7 @@ void cover_shade(uint32_t *px, const uint8_t *shadow, size_t n, int light, int s
 const uint8_t *cover_shadow(void);                                      // the whole panel: how dark the case's shadow is, 0..255
 int picture_check(const uint8_t *d, size_t n, int *w, int *h);          // 1 = JPEG, 2 = PNG, of a sensible size and not cut off; 0 = no
 int picture_file_ok(const char *path);                                  // the whole file really is a JPEG (runs in a process of its own)
+int cover_small(const char *path, uint32_t *px, int w, int h);            // the whole cover, w x h, with round corners (alpha, as in struct picture); 0 = cannot be read. For thumbs.c
+void cover_helper(int a, int b);                                        // in a new process: keep only these two files open, and little memory
 uint32_t *save_picture(const char *file, int w, int h);
 #endif

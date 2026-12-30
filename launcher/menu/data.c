@@ -22,6 +22,7 @@ struct game *games; int n_games; static int cap_games;
 char home[300], app[300], root[300];
 int by_file, auto_covers, told_covers;
 struct list favs, recents; static struct list titles, aliases, options, played;   // lines of the player's files, kept as they are
+static struct list dropped;                                             // list/no-cover.txt: numbers whose cover the player has deleted
 static struct list numbers;                                             // list/numbers.txt: number TAB size TAB date TAB path
 
 void list_add(struct list *l, const char *s) {
@@ -68,6 +69,7 @@ static int save_now(int what) {                                         // retur
     if (what & SAVE_RECENT && !list_save(&recents, "recent.txt")) bad |= SAVE_RECENT;
     if (what & SAVE_OPTIONS && !list_save(&options, "options.txt")) bad |= SAVE_OPTIONS;
     if (what & SAVE_NUMBERS) { snprintf(p, sizeof p, "%s/list", home); mkdir(p, 0755); if (!list_save(&numbers, "list/numbers.txt")) bad |= SAVE_NUMBERS; }
+    if (what & SAVE_DROPPED) { snprintf(p, sizeof p, "%s/list", home); mkdir(p, 0755); if (!list_save(&dropped, "list/no-cover.txt")) bad |= SAVE_DROPPED; }
     if (what & SAVE_CFG && *menu_cfg) { snprintf(p, sizeof p, "%s/menu.cfg", home); if (!save_text(p, menu_cfg, strlen(menu_cfg))) bad |= SAVE_CFG; }
     return bad;
 }
@@ -374,7 +376,7 @@ int ids_read(void) {
 void ids_stop(void) { id_end_now(); numbers_note(); }
 
 // ---------------------------------------------------------------- covers in the player's folders: covers/ first, then covers/got/
-static struct list own_covers, got_covers, bad_covers, missing;         // own: file names; got: numbers; missing: number TAB when it was asked for
+static struct list own_covers, got_covers, bad_covers, missing;    // own, got: file names; missing: number TAB when it was asked for
 static int by_name(const void *a, const void *b) { return strcasecmp(*(char *const *)a, *(char *const *)b); }
 static void names_in(const char *dir, struct list *l) {
     DIR *d = opendir(dir); struct dirent *e; list_free(l); if (!d) return;
@@ -396,10 +398,22 @@ const char *cover_path(const struct game *g, char *o, size_t n) {
     }
     *o = 0; return o;
 }
+int cover_got(const char *path) { char p[400]; int n = snprintf(p, sizeof p, "%s/covers/got/", home); return !strncmp(path, p, n); }
+int cover_dropped(const char *number) { return list_find(&dropped, number) >= 0; }
+int cover_delete(const struct game *g, const char *path) {
+    char p[COVER_PATH]; struct stat st; if (!*path || strcmp(cover_path(g, p, sizeof p), path)) return -1;
+    if (lstat(path, &st) || !S_ISREG(st.st_mode)) return -1;
+    if (unlink(path)) return 0;
+    char *name = strrchr(p, '/'); *name = 0; int fd = open(p, O_RDONLY | O_DIRECTORY | O_CLOEXEC); if (fd >= 0) { if (fsync(fd)) {} close(fd); }
+    struct list *l = cover_got(path) ? &got_covers : &own_covers; int i = list_find(l, name + 1); if (i >= 0) list_drop(l, i);
+    if (!*cover_path(g, p, sizeof p) && !cover_dropped(g->number)) { list_add(&dropped, g->number); save_later(SAVE_DROPPED); }
+    return 1;
+}
 void cover_bad(const char *path) { if (list_find(&bad_covers, path) < 0) list_add(&bad_covers, path); }
 void cover_add(const char *number) {
     char f[24], p[400]; snprintf(f, sizeof f, "%s.jpg", number); snprintf(p, sizeof p, "%s/covers/got/%s", home, f); int i = list_find(&bad_covers, p); if (i >= 0) list_drop(&bad_covers, i);
     if (!name_find(&got_covers, f)) { list_add(&got_covers, f); qsort(got_covers.s, got_covers.n, sizeof *got_covers.s, by_name); }
+    if ((i = list_find(&dropped, number)) >= 0) { list_drop(&dropped, i); save_later(SAVE_DROPPED); }      // asked for again
 }
 int cover_missing(const struct game *g) {
     char p[COVER_PATH]; long long t; time_t n = time(NULL); if (strlen(g->number) != 10 || *cover_path(g, p, sizeof p)) return 0;
@@ -471,12 +485,12 @@ void games_scan(void) {
     if (n_games) qsort(games, n_games, sizeof *games, by_title);
 }
 void data_open(void) {
-    table_open(); list_load(&favs, "favorites.txt"); list_load(&recents, "recent.txt"); list_load(&options, "options.txt"); list_load(&played, "played.txt"); list_load(&numbers, "list/numbers.txt");
+    table_open(); list_load(&favs, "favorites.txt"); list_load(&recents, "recent.txt"); list_load(&options, "options.txt"); list_load(&played, "played.txt"); list_load(&numbers, "list/numbers.txt"); list_load(&dropped, "list/no-cover.txt");
     if (numbers.n) qsort(numbers.s, numbers.n, sizeof *numbers.s, by_path);
     covers_list(); games_scan();
 }
 void data_close(void) {
-    ids_stop(); saves_finish(); games_free(); struct list *all[] = {&favs, &recents, &titles, &aliases, &options, &played, &numbers, &id_failed, &own_covers, &got_covers, &bad_covers, &missing};
+    ids_stop(); saves_finish(); games_free(); struct list *all[] = {&favs, &recents, &titles, &aliases, &options, &played, &numbers, &id_failed, &own_covers, &got_covers, &bad_covers, &missing, &dropped};
     for (size_t i = 0; i < sizeof all / sizeof *all; i++) list_free(all[i]);
     if (table) munmap((void *)(uintptr_t)table, table_n);
     table = NULL; table_n = 0; ids_off = id_deaths = 0;

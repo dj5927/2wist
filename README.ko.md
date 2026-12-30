@@ -3,7 +3,7 @@
 <p align="center"><img src="assets/banner.svg" width="100%" alt="2wist, RG DS 시리즈용 PS2 에뮬레이터, 개발 중"></p>
 
 <p align="center">
-  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.3"><img src="https://img.shields.io/badge/릴리즈-0.1.3-FF4562" alt="릴리즈: 0.1.3"></a>
+  <a href="https://github.com/ievy3/2wist/releases/tag/v0.1.4"><img src="https://img.shields.io/badge/릴리즈-0.1.4-FF4562" alt="릴리즈: 0.1.4"></a>
   <a href="https://github.com/ievy3/2wist/releases"><img src="https://img.shields.io/github/downloads/ievy3/2wist/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=7C62BE&amp;cacheSeconds=3600" alt="다운로드"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/라이선스-GPL--3.0--or--later-2A1A52" alt="라이선스: GPL-3.0-or-later"></a>
 </p>
@@ -12,9 +12,9 @@
 
 <p align="center"><sub>Sony Interactive Entertainment, Anbernic과 관계없는 독립 프로젝트입니다. 게임과 BIOS는 들어 있지 않습니다.</sub></p>
 
-<p align="center"><strong>0.1.3</strong> · RG DS용 시험판 · BananaOS 0.8.1에서 시험</p>
+<p align="center"><strong>0.1.4</strong> · RG DS용 시험판 · BananaOS 0.8.1에서 시험</p>
 
-<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.3/2wist-v0.1.3-BananaOS-RG-DS.zip"><strong>내려받기</strong></a> · <a href="#설치">설치 방법</a> · <a href="docs/guide.ko.md">사용 설명서</a> · <a href="docs/releases/v0.1.3.ko.md">배포 안내</a></p>
+<p align="center"><a href="https://github.com/ievy3/2wist/releases/download/v0.1.4/2wist-v0.1.4-BananaOS-RG-DS.zip"><strong>내려받기</strong></a> · <a href="#설치">설치 방법</a> · <a href="docs/guide.ko.md">사용 설명서</a> · <a href="docs/releases/v0.1.4.ko.md">배포 안내</a></p>
 
 <p align="center">
   <a href="assets/screenshots/v0.1.0/ko/list.png"><img src="assets/screenshots/v0.1.0/ko/list.png" width="46%" alt="위 화면에 표지가 나오는 게임 목록"></a>
@@ -46,7 +46,7 @@
 
 ## 주요 기능
 
-- **두 화면을 쓰는 게임 목록.** 위 화면에는 고른 게임의 표지와 디스크, 플레이 시간, 최근 실행일, 저장 슬롯이 나오고 아래 화면에는 목록이 나옵니다. 라이브러리, 최근, 즐겨찾기 탭이 있습니다.
+- **두 화면을 쓰는 게임 목록.** 위 화면에는 고른 게임의 표지와 디스크, 플레이 시간, 최근 실행일, 저장 슬롯이 나오고 아래 화면에는 목록이 나옵니다. **START**를 누르면 목록이 표지 열 장으로 바뀝니다. 라이브러리, 최근, 즐겨찾기 탭이 있습니다.
 - **하던 곳에서 바로 이어하기.** 게임마다 저장 슬롯이 10개입니다. 저장이 있으면 시작하기 전에 장면 그림을 보고 고릅니다.
 - **게임 중 대시보드.** 아래 화면에 속도, CPU·GPU 온도, 메모리, 플레이 시간, 저장 슬롯, 설정이 나옵니다. 아래 화면만 끌 수도 있습니다.
 - **전체 설정과 게임별 설정.** 그래픽, 조작, 시스템 항목마다 위 화면에 그림 설명이 나옵니다. 내부 해상도 1~4배, 넓은 화면 패치, 치트, 빨리 감기를 지원합니다.
@@ -59,14 +59,14 @@
 
 ## 설치
 
-1. [`2wist-v0.1.3-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.3/2wist-v0.1.3-BananaOS-RG-DS.zip)을 받으세요. 기기 전원을 끄고 SD카드 1을 꺼냅니다.
+1. [`2wist-v0.1.4-BananaOS-RG-DS.zip`](https://github.com/ievy3/2wist/releases/download/v0.1.4/2wist-v0.1.4-BananaOS-RG-DS.zip)을 받으세요. 기기 전원을 끄고 SD카드 1을 꺼냅니다.
 2. PC에서 카드 1의 **데이터 영역**을 엽니다. `roms`와 `banana` 폴더가 있는 곳입니다. ZIP 안의 `2wist`와 `store` 폴더를 맨 위에 복사해 기존 폴더와 합치세요.
 3. BIOS(`.bin`)는 `roms/ps2/bios`에, 게임은 `roms/ps2`에 넣습니다. 카드 1과 2 어느 쪽이든 됩니다. CHD, ISO, CSO, BIN, IMG를 읽습니다.
 4. 카드를 다시 넣고 전원을 켠 뒤 **앱 → 2wist**를 엽니다. 보이지 않으면 기기를 다시 시작하세요.
 
 > **이미 `2wist` 폴더가 있나요?** 세이브가 들어 있으니 지우지 마세요. 백업한 뒤 그 위에 덮어쓰세요.
 
-<details><summary>파일 확인 · SHA-256</summary><code>58de93e39943c319aaf49de725540c36fd308a831d49e5f45cf22632ab040acf</code></details>
+<details><summary>파일 확인 · SHA-256</summary><code>64d5984456f7dcb329e3a4fef99bfd8967e2decdc9f7a11c08a80fda529839b9</code></details>
 
 ## 기본 조작
 
@@ -74,7 +74,7 @@
 | --- | --- | --- |
 | 게임 목록 | **A** / **X** / **Y** | 실행 / 설정 / 즐겨찾기 |
 | 게임 목록 | **L** · **R** / **SELECT** | 탭 이동 / 검색 |
-| 게임 목록 | **좌** · **우** | 이전 / 다음 페이지 |
+| 게임 목록 | **좌** · **우** / **START** | 이전 / 다음 페이지 / 표지 보기 |
 | 플레이 중 | **F** | 대시보드 메뉴 열기 |
 | 플레이 중 | **F + SELECT** / **F + Y** | 화면 저장 / 속도 숫자 표시 |
 | 플레이 중 | **F + R2** | 빨리 감기 켜기·끄기 |
@@ -102,6 +102,6 @@
 
 2wist는 [GNU GPL 3판 이상](LICENSE)을 따르는 자유 소프트웨어입니다. 외부 구성 요소는 각자의 라이선스를 따릅니다. [다른 사람이 만든 부분](THIRD_PARTY.md)을 보세요.
 
-[빌드](docs/build.md) · [코어 변경](core) · [드라이버 변경](drivers/mesa) · [실행기](launcher) · [소스 묶음](https://github.com/ievy3/2wist/releases/download/v0.1.3/2wist-v0.1.3-source.tar.xz) · [다른 사람이 만든 부분](THIRD_PARTY.md)
+[빌드](docs/build.md) · [코어 변경](core) · [드라이버 변경](drivers/mesa) · [실행기](launcher) · [소스 묶음](https://github.com/ievy3/2wist/releases/download/v0.1.4/2wist-v0.1.4-source.tar.xz) · [다른 사람이 만든 부분](THIRD_PARTY.md)
 
 <sub>PlayStation과 PS2는 Sony Interactive Entertainment의 상표입니다.</sub>

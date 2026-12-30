@@ -7,6 +7,7 @@
 // switched off (the system's own dimming waits while a program like this one runs); any key, a tap or opening the lid brings them back.
 // Environment: TWIST_HOME (/data/2wist)  TWIST_MENU_APP (folder with assets/ and fonts/, default: beside the program)
 //              TWIST_IDLE (seconds until the panels go off, 180; 0 = never)  TWIST_COUNT (seconds between two notes of --count, 600)
+//              TWIST_NOAUDIO (1 = no sounds)
 //              BANANA_TOP (connector of the upper panel, DSI-2)  BANANA_TOUCH (part of the device path of the lower panel's touch)
 #define _GNU_SOURCE
 #include "menu.h"
@@ -30,6 +31,7 @@
 #include <unistd.h>
 #include "notice.h"
 #include "screen_idle.h"
+#include "sound.h"
 #include <linux/input.h>
 #include <xf86drm.h>
 #include <xf86drmMode.h>
@@ -287,7 +289,9 @@ static int pads_read(void) {                                            // 0 = a
     return 1;
 }
 static void touch_send(int phase, int *act) {
-    int a = menu_touch(phase, (float)(t_x - tr[0]) / (tr[1] - tr[0]) * 1024, (float)(t_y - tr[2]) / (tr[3] - tr[2]) * 768); if (a) *act = a;
+    float x = (float)(t_x - tr[0]) / (tr[1] - tr[0]), y = (float)(t_y - tr[2]) / (tr[3] - tr[2]); canvas c; canvas_init(&c, NULL, 1024, 768);
+    for (int k = 0; k < n_panels; k++) if (pan[k].what & LOWER) canvas_init(&c, NULL, pan[k].w, pan[k].h);      // where the drawing is on a panel that is not 4:3
+    int a = menu_touch(phase, (x * c.w - c.ox) / c.s, (y * c.h - c.oy) / c.s); if (a) *act = a;
 }
 static int touch_read(int *act) {
     struct input_event ev[32]; ssize_t n;
@@ -445,7 +449,7 @@ static int launch(const char *runner,const char *choice) {
     if(stop || !shown) kill(pid,SIGTERM);
     if(dropped) {close(drm);drm=-1;}
     else panels_close();
-    menu_close();
+    menu_close(); sound_wait();
     // Exec releases the library, cover cache and all mappings during gameplay.
     if(shown && !stop) {
         char id[32]; snprintf(id,sizeof id,"%ld",(long)pid);
@@ -468,6 +472,7 @@ int main(int argc, char **argv) {
     }
     if (argc != 2 || argv[1][0] == '-') { fprintf(stderr, "usage: 2wist-menu <file for the choice>\n"); return 1; }
     ssize_t n = readlink("/proc/self/exe", app, sizeof app - 1); app[n > 0 ? n : 0] = 0; char *sl = strrchr(app, '/'); if (sl) *sl = 0;
+    sound_open(); menu_on_sound = sound_play;
     struct sigaction sa = {.sa_handler = on_sig}; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); sigaction(SIGHUP, &sa, NULL); sigaction(SIGUSR1, &sa, NULL); signal(SIGPIPE, SIG_IGN);
     menu_time(t0); if (!menu_open(home, envs("TWIST_MENU_APP", app), "")) return 2;
     say("%s", fonts_describe());
@@ -556,11 +561,12 @@ int main(int argc, char **argv) {
         if (idle > 0 && !dark && now() - last_input >= idle) { panels_off(); screen_dim_off(&light); if (dark) minute(clock_fd); last_input = now(); }
         else if (idle > 0 && !dark && !light.n_dim && !light_tried && now() - last_input >= idle - screen_dim_lead(idle) && !screen_dim_on(&light)) light_tried = 1;
     }
+    sound_end();
     if (stop) act = ACT_NONE;
     int code = refused ? 2 : act == ACT_PLAY && menu_choice(argv[1]) ? 10 : 0;
     if (frames) say("%d pictures", frames);
     inputs_close();
     if(code==10 && getenv("TWIST_RUNNER")) return launch(getenv("TWIST_RUNNER"),argv[1]);
-    panels_close(); menu_close();
+    panels_close(); menu_close(); sound_wait();
     return code;
 }

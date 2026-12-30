@@ -20,7 +20,7 @@ extern int theme;
 // ---------------------------------------------------------------- words (words.c)
 #include "ui_lang.h"
 enum word { W_LIBRARY, W_RECENT, W_FAVORITES, W_GAMES, W_GAME, W_PLAY, W_BACK, W_SETTINGS, W_FAVORITE, W_CHANGE, W_TYPE, W_DELETE, W_DONE, W_GET, W_STOP, W_CANCEL,
-    W_THEME, W_LANGUAGE, W_LANGUAGE_NAME, W_TITLES, W_BY_DISC, W_BY_FILE, W_COVERS, W_AUTO, W_SKIP, W_HALF, W_ON, W_OFF, W_WHEN_SLOW, W_NAVY, W_LIGHT, W_BLACK,
+    W_THEME, W_LANGUAGE, W_LANGUAGE_NAME, W_SOUND, W_VIEW, W_AS_LIST, W_AS_COVERS, W_TITLES, W_BY_DISC, W_BY_FILE, W_COVERS, W_AUTO, W_SKIP, W_HALF, W_ON, W_OFF, W_WHEN_SLOW, W_NAVY, W_LIGHT, W_BLACK,
     W_PLAYED, W_LAST, W_NEVER, W_TODAY, W_YESTERDAY, W_DAYS, W_HM, W_H, W_M, W_NO_TIME, W_UNDER_MIN,
     W_NO_MATCH, W_NO_RECENT, W_NO_RECENT2, W_NO_FAV, W_NO_FAV2, W_NO_GAMES, W_NO_GAMES2,
     W_MISSING, W_ALL_THERE, W_READING, W_GETTING, W_GOT, W_GOT_SOME, W_GOT_NONE, W_NO_NET, W_NO_CURL, W_NO_ROOM, W_ASK1, W_ASK2, W_ASK3, W_ASK4,
@@ -50,7 +50,7 @@ void list_load(struct list *l, const char *name);                       // name 
 int list_save(const struct list *l, const char *name);
 int save_text(const char *path, const char *s, size_t n);
 // A memory card can take its time, and neither the keys nor a moving picture may wait for it: a process of its own writes the files.
-enum { SAVE_FAVS = 1, SAVE_RECENT = 2, SAVE_OPTIONS = 4, SAVE_NUMBERS = 8, SAVE_CFG = 16 };
+enum { SAVE_FAVS = 1, SAVE_RECENT = 2, SAVE_OPTIONS = 4, SAVE_NUMBERS = 8, SAVE_CFG = 16, SAVE_DROPPED = 32 };
 void save_later(int what);                                              // SAVE_...: these have changed; written with the next saves_step()
 void saves_step(void);                                                  // once in every round of the main loop
 int saves_fd(void);                                                     // becomes readable when the process is done; -1 = none
@@ -81,11 +81,14 @@ void cover_none(const char *number);                                    // the s
 void cover_none_save(const char *number);                               // for that process
 int number_ok(const char *s);                                           // SLUS-20071 or "-", nothing else
 int cover_missing(const struct game *g);                                // 1 = worth fetching
+int cover_got(const char *path);                                        // 1 = from the net, 0 = the player has put it there
+int cover_delete(const struct game *g, const char *path);               // the cover this game shows, if it still is the one at path. 1 = gone, 0 = could not, -1 = it is another one now
+int cover_dropped(const char *number);                                  // 1 = the player has deleted it: only fetched again when asked for
 
 // ---------------------------------------------------------------- covers from the net (fetch.c)
 enum { FETCH_OFF, FETCH_BUSY, FETCH_DONE, FETCH_NO_NET, FETCH_NO_CURL, FETCH_NO_ROOM };
 extern int fetch_state, fetch_all, fetch_n, fetch_got;                  // how many to fetch, tried, and received
-int fetch_start(void);                                                  // everything missing; 0 = nothing to do
+int fetch_start(int automatic);                                         // everything missing, but by itself nothing that was deleted; 0 = nothing to do
 void fetch_stop(void);
 int fetch_fd(void);
 int fetch_read(void);                                                   // 1 = something changed

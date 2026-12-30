@@ -13,7 +13,7 @@ cd "$here"
 $cc -pipe -O2 -mcpu=cortex-a55 $w -o "$b/2wist" 2wist.c menu/dash.c menu/draw.c menu/ui_lang.c menu/guide.c menu/notice.c \
 	-isystem "$b/inc" -isystem "$b/inc/libdrm" -L$lib -ldrm -lasound -ldl -lm -lpthread
 cd menu; w="-std=gnu11 $w -Wno-format-truncation -Wno-misleading-indentation"; a="-pipe -O3 -mcpu=cortex-a55 -ffunction-sections -fdata-sections -Wl,--gc-sections"
-$cc $a $w -o "$b/2wist-menu" main.c menu.c notice.c words.c ui_lang.c guide.c resume.c data.c bios.c bios_page.c update.c update_page.c search.c fetch.c upper.c cover.c draw.c \
+$cc $a $w -o "$b/2wist-menu" main.c sound.c menu.c notice.c words.c ui_lang.c guide.c resume.c data.c bios.c bios_page.c update.c update_page.c search.c fetch.c upper.c cover.c thumbs.c draw.c \
 	-isystem "$b/inc" -isystem "$b/inc/libdrm" -L$lib -ldrm -lm
 i="-I3rd/libchdr -I3rd/lzma -I3rd/zstd"
 for f in 3rd/libchdr/*.c 3rd/lzma/LzmaDec.c 3rd/zstd/zstddeclib.c; do $cc ${a% *} -fwrapv -w $i -c "$f" -o "$b/o/$(basename "$f" .c).o"; done

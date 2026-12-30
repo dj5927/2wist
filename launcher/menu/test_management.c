@@ -1,6 +1,7 @@
 // Host test, isolated files only. Build alongside test_search.c (same dependencies).
 #define _GNU_SOURCE
 #include "name_entry.h"
+#include "cover.h"
 #include "gopts.h"
 #include <assert.h>
 #include <fcntl.h>
@@ -62,9 +63,23 @@ int main(void) {
         }
     }
     assert(core==27 && advanced==17);
+    // Covers: the one that is shown goes, only that one, and it does not come back by itself
+    struct game *g=exact(one); char p[COVER_PATH],got[200],own[200];
+    assert(!mkdir("data/2wist/covers",0700) && !mkdir("data/2wist/covers/got",0700));
+    strcpy(g->number,"SLUS-90001"); assert(cover_missing(g) && cover_delete(g,"")<0);
+    snprintf(got,sizeof got,"%s/covers/got/SLUS-90001.jpg",home); snprintf(own,sizeof own,"%s/covers/SLUS-90001.png",home);
+    create(got); create(own); covers_list();
+    assert(!strcmp(cover_path(g,p,sizeof p),own) && !cover_got(own) && cover_got(got) && cover_delete(g,got)<0);
+    assert(cover_delete(g,own)==1 && access(own,F_OK) && !access(got,F_OK) && !cover_dropped(g->number));
+    assert(!strcmp(cover_path(g,p,sizeof p),got) && !unlink(got) && !symlink(one,got) && cover_delete(g,got)<0 && !access(one,F_OK));
+    assert(!unlink(got)); create(got);
+    assert(cover_delete(g,got)==1 && access(got,F_OK) && !*cover_path(g,p,sizeof p) && cover_missing(g) && cover_dropped(g->number));
+    saves_finish(); FILE *f=fopen("data/2wist/list/no-cover.txt","r"); char l[40]=""; assert(f && fgets(l,sizeof l,f) && !strcmp(l,"SLUS-90001\n") && !fclose(f));
+    create(got); cover_add(g->number); assert(!cover_dropped(g->number) && !strcmp(cover_path(g,p,sizeof p),got)); saves_finish();
+    assert(!unlink(got) && !unlink("data/2wist/list/no-cover.txt") && !rmdir("data/2wist/list") && !rmdir("data/2wist/covers/got") && !rmdir("data/2wist/covers"));
     assert(!unlink(one) && !unlink("data/2wist/Same.state") && !unlink("data/2wist/display-names.txt"));
     assert(!unlink("pcsx2/bios/Test.BIN") && !unlink("pcsx2/bios/one.bin") && !unlink("pcsx2/bios/x.NVM"));
     for(int i=(int)(sizeof paths/sizeof *paths)-1;i>=0;i--) assert(!rmdir(paths[i]));
     assert(!chdir("/") && !rmdir(temp));
-    puts("SD1 + SD2, title edit/reset, safe deletion, BIOS, all 27 core keys passed");
+    puts("SD1 + SD2, title edit/reset, safe deletion of games and covers, BIOS, all 27 core keys passed");
 }

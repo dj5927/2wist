@@ -6,11 +6,12 @@
 //       volume:45, brightness:60 = the system tells a new level; fail:B, fail:U, fail:E = a game did not start
 //       now (after a key, or before shot) = without waiting for the pictures to come to rest; wait:SECONDS; really:SECONDS (for the cover site); film:NAME:N:SECONDS = N pictures of the upper panel, FILE-NAME-00.png ...
 // The clock of the preview only moves when nothing is left to do, so its pictures are the same every time.
-// --upper: only the upper panel in the pictures. --keep: go on after Play or Back (for tests). --bench: print the drawing time.
+// --sounds: print the sounds of the list as they come. --upper: only the upper panel in the pictures. --keep: go on after Play or Back (for tests). --bench: print the drawing time.
 #define _GNU_SOURCE
 #include "cover.h"
 #include "menu_i.h"
 #include "notice.h"
+#include "thumbs.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,7 +49,7 @@ static int turn(double dt, double *wake) {                              // one r
 }
 static int settle(double more) {                                        // wait for the helpers (really), then let the clock run on
     double w; int a = turn(0, &w);
-    for (int i = 0; a == ACT_NONE && (cover_busy() || ids_busy() || fetch_state == FETCH_BUSY || w == clk) && i < 6000; i++) {
+    for (int i = 0; a == ACT_NONE && (cover_busy() || thumbs_busy() || ids_busy() || fetch_state == FETCH_BUSY || w == clk) && i < 6000; i++) {
         struct pollfd p[MENU_FDS]; if (w != clk) poll(p, menu_fds(p), 100); a = turn(w > clk + 5 ? 0.0001 : w > clk ? w - clk : w == clk ? 1 / 60. : 0.0001, &w);      // not on to the end of a helper's time: it is working in real time
     }
     for (double t = 0; a == ACT_NONE && t < more; t += 1 / 60.) a = turn(1 / 60., &w);
@@ -57,6 +58,7 @@ static int settle(double more) {                                        // wait 
 static double cpu(void) { struct timespec t; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }        // other programs on the PC do not count
 static void lap(const char *name) { static double a; double b = cpu(); if (name) printf("  %-26s %.2f ms\n", name, (b - a) / 50); a = cpu(); }         // 50 rounds since the last call
 static void bench(const char *name, int n, int which) { double a = cpu(); for (int i = 0; i < n; i++) draw(which); printf("%s %.2f ms\n", name, (cpu() - a) / n); }
+static void heard(int kind, int percent) { static const char *const what[SOUNDS] = {"ready", "move", "ok", "back"}; printf("%s %d\n", what[kind], percent); }
 static void status(const char *s) { int h = 19, m = 42, b = 100, w = 3; sscanf(s, "%d:%d,%d,%d", &h, &m, &b, &w); menu_status(h, m, b, w); }
 
 int main(int argc, char **argv) {
@@ -67,6 +69,7 @@ int main(int argc, char **argv) {
         if (!strcmp(a, "--bench")) { bm = 1; continue; }
         if (!strcmp(a, "--upper")) { upper_only = 1; continue; }
         if (!strcmp(a, "--keep")) { keep = 1; continue; }
+        if (!strcmp(a, "--sounds")) { menu_on_sound = heard; continue; }
         if (!strcmp(a, "--root")) root = v; else if (!strcmp(a, "--app")) app = v; else if (!strcmp(a, "--size")) sscanf(v, "%dx%d", &W, &H);
         else if (!strcmp(a, "--theme")) theme = v; else if (!strcmp(a, "--lang")) lang = v; else if (!strcmp(a, "--status")) st = v; else if (!strcmp(a, "--keys")) keys = v; else if (!strcmp(a, "--out")) out = v;
         else { fprintf(stderr, "unknown option %s\n", a); return 1; }

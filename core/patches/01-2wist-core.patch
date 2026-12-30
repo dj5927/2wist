@@ -2694,7 +2694,7 @@ index c0f0a627539c3a27a5df8da2114e6b8fe14be5aa..84c1d798aa182bdb395e01b97a65713b
  	void Close();
  	void SetBlockSize(u32 bytes);
 diff --git a/pcsx2/CMakeLists.txt b/pcsx2/CMakeLists.txt
-index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795dbea0cd70 100644
+index 8bae7266677dae1533d4b320eb978573c276fb53..b8452db2c5cca85b75cdca1eee5af79e989e1049 100644
 --- a/pcsx2/CMakeLists.txt
 +++ b/pcsx2/CMakeLists.txt
 @@ -17,6 +17,11 @@ if(ENABLE_RECOMPILER_TEST_HOOKS)
@@ -2717,7 +2717,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	MTVU.cpp
  	no-jit-improvements.cpp
  	Patch.cpp
-@@ -137,10 +143,12 @@ set(pcsx2Sources
+@@ -137,10 +143,13 @@ set(pcsx2Sources
  	Placement/WaitPolicy.cpp
  	PrecompiledHeader.cpp
  	R3000A.cpp
@@ -2726,11 +2726,12 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	R3000AOpcodeTables.cpp
  	R5900.cpp
  	R5900IssueModel.cpp
++	EeRotateSkip.cpp
 +	EeWaitSkip.cpp
  	R5900OpcodeImpl.cpp
  	R5900OpcodeTables.cpp
  	SaveState.cpp
-@@ -166,6 +174,9 @@ set(pcsx2Sources
+@@ -166,6 +175,9 @@ set(pcsx2Sources
  	Vif1_MFIFO.cpp
  	Vif.cpp
  	Vif_Codes.cpp
@@ -2740,7 +2741,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	Vif_Transfer.cpp
  	Vif_Unpack.cpp
  	VMManager.cpp
-@@ -175,6 +186,7 @@ set(pcsx2Sources
+@@ -175,6 +187,7 @@ set(pcsx2Sources
  	VU0micro.cpp
  	VU0microInterp.cpp
  	VU1micro.cpp
@@ -2748,7 +2749,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	VU1microInterp.cpp
  	VU1Trace.cpp
  	VUflags.cpp
-@@ -229,6 +241,7 @@ set(pcsx2Headers
+@@ -229,6 +242,7 @@ set(pcsx2Headers
  	IopMem.h
  	IopThread/IopChannels.h
  	IopThread/EeBridge.h
@@ -2756,7 +2757,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	IopThread/IopBridge.h
  	IopThread/IopPlacement.h
  	IopThread/IopThread.h
-@@ -240,6 +253,7 @@ set(pcsx2Headers
+@@ -240,6 +254,7 @@ set(pcsx2Headers
  	PINE.h
  	Mdec.h
  	MTGS.h
@@ -2764,19 +2765,20 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	MTVU.h
  	Memory.h
  	MemoryTypes.h
-@@ -259,8 +273,11 @@ set(pcsx2Headers
+@@ -259,8 +274,12 @@ set(pcsx2Headers
  	Placement/WaitPolicy.h
  	PrecompiledHeader.h
  	R3000A.h
 +	ReadTickets.h
  	R5900.h
  	R5900IssueModel.h
++	EeRotateSkip.h
 +	EeWaitSkip.h
 +	LimiterDebt.h
  	R5900OpcodeTables.h
  	SaveState.h
  	SaveStateLegacy.h
-@@ -284,12 +301,17 @@ set(pcsx2Headers
+@@ -284,12 +303,17 @@ set(pcsx2Headers
  	microVU_Divtrace.h
  	ee_divtrace.h
  	Vif.h
@@ -2794,7 +2796,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	VUmicro.h
  	VuMulBand.h
  	VUops.h)
-@@ -338,6 +360,7 @@ set(pcsx2SPU2Sources
+@@ -338,6 +362,7 @@ set(pcsx2SPU2Sources
  	SPU2/ADSR.cpp
  	SPU2/Debug.cpp
  	SPU2/Dma.cpp
@@ -2802,7 +2804,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	SPU2/spu2.cpp
  	SPU2/ReadInput.cpp
  	SPU2/RegTable.cpp
-@@ -359,6 +382,9 @@ set(pcsx2SPU2Headers
+@@ -359,6 +384,9 @@ set(pcsx2SPU2Headers
  	SPU2/defs.h
  	SPU2/Dma.h
  	SPU2/interpolate_table.h
@@ -2812,7 +2814,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	SPU2/spu2.h
  	SPU2/regs.h
  	SPU2/spdif.h
-@@ -623,6 +649,7 @@ set(pcsx2GSSources
+@@ -623,6 +651,7 @@ set(pcsx2GSSources
  	GS/GSDrawingEnvironment.cpp
  	GS/GSDump.cpp
  	GS/GSDumpBundle.cpp
@@ -2820,7 +2822,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	GS/GSLocalMemory.cpp
  	GS/GSLzma.cpp
  	GS/GSPerfMon.cpp
-@@ -630,6 +657,7 @@ set(pcsx2GSSources
+@@ -630,6 +659,7 @@ set(pcsx2GSSources
  	GS/GSRingHeap.cpp
  	GS/GSState.cpp
  	GS/GSTables.cpp
@@ -2828,7 +2830,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	GS/GSUtil.cpp
  	GS/GSVector.cpp
  	GS/MultiISA.cpp
-@@ -668,6 +696,8 @@ set(pcsx2GSSources
+@@ -668,6 +698,8 @@ set(pcsx2GSSources
  	GS/Renderers/HW/GSRendererHW.cpp
  	GS/Renderers/HW/GSRendererHWBurstMemo.cpp
  	GS/Renderers/HW/GSRendererHWCopyRuns.cpp
@@ -2837,7 +2839,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	GS/Renderers/HW/GSTextureCache.cpp
  	GS/Renderers/HW/GSTextureReplacementLoaders.cpp
  	GS/Renderers/HW/GSTextureReplacements.cpp
-@@ -705,6 +735,7 @@ set(pcsx2GSHeaders
+@@ -705,6 +737,7 @@ set(pcsx2GSHeaders
  	GS/GSRegs.h
  	GS/GS.h
  	GS/GSJobQueue.h
@@ -2845,7 +2847,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	GS/GSLocalMemory.h
  	GS/GSLzma.h
  	GS/GSPerfMon.h
-@@ -714,7 +745,11 @@ set(pcsx2GSHeaders
+@@ -714,7 +747,11 @@ set(pcsx2GSHeaders
  	GS/GSState.h
  	GS/GSVertexKick.h
  	GS/GSVertexKickKernel.h
@@ -2857,7 +2859,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	GS/GSUtil.h
  	GS/GSVector.h
  	GS/GSBlockId.h
-@@ -724,6 +759,7 @@ set(pcsx2GSHeaders
+@@ -724,6 +761,7 @@ set(pcsx2GSHeaders
  	GS/Renderers/Common/GSBlendConstantPolicy.h
  	GS/Renderers/Common/GSRunsPolicy.h
  	GS/Renderers/Common/GSRowEmitter.h
@@ -2865,7 +2867,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	GS/Renderers/Common/GSRawBindCache.h
  	GS/Renderers/Common/GSShortRunTextures.h
  	GS/Renderers/Common/GSBackThreadPolicy.h
-@@ -775,6 +811,7 @@ set(pcsx2GSHeaders
+@@ -775,6 +813,7 @@ set(pcsx2GSHeaders
  	GS/Renderers/HW/GSLineRuns.h
  	GS/Renderers/HW/GSBurstMemo.h
  	GS/Renderers/HW/GSDrawRow.h
@@ -2873,7 +2875,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	GS/Renderers/HW/GSDepthFormatMove.h
  	GS/Renderers/HW/GSLineWalk.h
  	GS/Renderers/HW/GSPointPlace.h
-@@ -828,6 +865,7 @@ if(USE_OPENGL)
+@@ -828,6 +867,7 @@ if(USE_OPENGL)
  		GS/Renderers/OpenGL/GLContext.cpp
  		GS/Renderers/OpenGL/GLProgram.cpp
  		GS/Renderers/OpenGL/GLShaderCache.cpp
@@ -2881,7 +2883,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  		GS/Renderers/OpenGL/GLState.cpp
  		GS/Renderers/OpenGL/GLStreamBuffer.cpp
  		GS/Renderers/OpenGL/GSDeviceOGL.cpp
-@@ -838,6 +876,7 @@ if(USE_OPENGL)
+@@ -838,6 +878,7 @@ if(USE_OPENGL)
  		GS/Renderers/OpenGL/GLContext.h
  		GS/Renderers/OpenGL/GLProgram.h
  		GS/Renderers/OpenGL/GLShaderCache.h
@@ -2889,23 +2891,25 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  		GS/Renderers/OpenGL/GLState.h
  		GS/Renderers/OpenGL/GLStreamBuffer.h
  		GS/Renderers/OpenGL/GSDeviceOGL.h
-@@ -1101,6 +1140,7 @@ endif()
+@@ -1101,6 +1142,8 @@ endif()
  set(pcsx2IPUSources
  	IPU/IPU.cpp
  	IPU/IPU_Fifo.cpp
 +	IPU/IpuFast.cpp
++	IPU/MpegFast.cpp
  	IPU/IPUdma.cpp
  )
  
-@@ -1114,6 +1154,7 @@ set(pcsx2IPUSourcesUnshared
+@@ -1114,6 +1157,8 @@ set(pcsx2IPUSourcesUnshared
  set(pcsx2IPUHeaders
  	IPU/IPU.h
  	IPU/IPU_Fifo.h
 +	IPU/IpuFast.h
++	IPU/MpegFast.h
  	IPU/IPU_MultiISA.h
  	IPU/IPUdma.h
  	IPU/mpeg2_vlc.h
-@@ -1514,9 +1555,13 @@ set(pcsx2arm64Sources
+@@ -1514,9 +1559,13 @@ set(pcsx2arm64Sources
  	arm64/iMMI-arm64.cpp
  	arm64/Vif_Dynarec.cpp
  	arm64/Vif_UnpackNEON.cpp
@@ -2919,7 +2923,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	arm64/vuaot/VuAotBackground.cpp
  	arm64/vuaot/VuAotDecode.cpp
  	arm64/vuaot/VuAotGraph.cpp
-@@ -1532,6 +1577,7 @@ set(pcsx2arm64Sources
+@@ -1532,6 +1581,7 @@ set(pcsx2arm64Sources
  set(pcsx2arm64Headers
  	arm64/AsmHelpers.h
  	arm64/BlockLut-arm64.h
@@ -2927,7 +2931,7 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	arm64/FPU-divunit-arm64.h
  	arm64/iCore-arm64.h
  	arm64/iR3000A-arm64.h
-@@ -1551,6 +1597,12 @@ set(pcsx2arm64Headers
+@@ -1551,6 +1601,12 @@ set(pcsx2arm64Headers
  	arm64/microVU_Misc-arm64.h
  	arm64/VuFmacFlags-arm64.h
  	arm64/microVU_JumpTable-arm64.h
@@ -2941,18 +2945,37 @@ index 8bae7266677dae1533d4b320eb978573c276fb53..a2516bc6950805639ad7083253c7795d
  	arm64/vuaot/VuAotDecode.h
  	arm64/vuaot/VuAotGraph.h
 diff --git a/pcsx2/COP0.cpp b/pcsx2/COP0.cpp
-index 98650a4912c5ec58e1732259abe3e7af7d4a3a97..f44d8c9020241daebe81c52837455425fcc032f4 100644
+index 98650a4912c5ec58e1732259abe3e7af7d4a3a97..5b963b2f6d5d7fce50e3ae7003f82f0fd8eb9ffd 100644
 --- a/pcsx2/COP0.cpp
 +++ b/pcsx2/COP0.cpp
-@@ -3,6 +3,7 @@
+@@ -1,8 +1,10 @@
+ // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
+ // SPDX-License-Identifier: GPL-3.0+
  
++#include "EeRotateSkip.h"
  #include "Common.h"
  #include "COP0.h"
 +#include "DmaDates.h"
  
  // Updates the CPU's mode of operation (either, Kernel, Supervisor, or User modes).
  // Currently the different modes are not implemented.
-@@ -592,6 +593,7 @@ cpuRegs.PERF.n.pccr, cpuRegs.PERF.n.pcr0, cpuRegs.PERF.n.pcr1, _Imm_ & 0x3F);*/
+@@ -226,6 +228,7 @@ __fi void COP0_UpdatePCCR()
+ 
+ void MapTLB(const tlbs& t, int i)
+ {
++	EeRotateSkip::Forget();
+ 	u32 mask, addr;
+ 	u32 saddr, eaddr;
+ 
+@@ -291,6 +294,7 @@ __inline u32 ConvertPageMask(const u32 PageMask)
+ 
+ void UnmapTLB(const tlbs& t, int i)
+ {
++	EeRotateSkip::Forget();
+ 	//Console.WriteLn("Clear TLB %d: %08x-> [%08x %08x] S=%d G=%d ASID=%d Mask= %03X", i,t.VPN2,t.PFN0,t.PFN1,t.S,t.G,t.ASID,t.Mask);
+ 	u32 mask, addr;
+ 	u32 saddr, eaddr;
+@@ -592,6 +596,7 @@ cpuRegs.PERF.n.pccr, cpuRegs.PERF.n.pcr0, cpuRegs.PERF.n.pcr1, _Imm_ & 0x3F);*/
  
  	int CPCOND0()
  	{
@@ -2999,18 +3022,19 @@ index 6c5ad43440a786e66dff148f812f1ce1b5b02353..9d14bd2e2097edb7935c47131f1e5a31
  
  	struct SPU2Options
 diff --git a/pcsx2/Counters.cpp b/pcsx2/Counters.cpp
-index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a675f72f9ca 100644
+index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..34a5c9e992b2b3e58c234f1981a9b4987ced488e 100644
 --- a/pcsx2/Counters.cpp
 +++ b/pcsx2/Counters.cpp
-@@ -13,6 +13,7 @@
+@@ -13,6 +13,8 @@
  #include "IopThread/SharedWord.h"
  
  #include "GS.h"
 +#include "IPU/IpuFast.h"
++#include "EeRotateSkip.h"
  #include "GS/GS.h"
  #include "MTGS.h"
  #include "PerformanceMetrics.h"
-@@ -66,6 +67,37 @@ void rcntReset(int index)
+@@ -66,6 +68,37 @@ void rcntReset(int index)
  	counters[index].startCycle = cpuRegs.cycle;
  }
  
@@ -3048,7 +3072,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  // Updates the state of the nextCounter value (if needed) to serve
  // any pending events for the given counter.
  // Call this method after any modifications to the state of a counter.
-@@ -80,7 +112,9 @@ static __fi void _rcntSet(int cntidx)
+@@ -80,7 +113,9 @@ static __fi void _rcntSet(int cntidx)
  	if (!rcntCanCount(cntidx) || (counter.mode.ClockSource == 0x3))
  		return;
  
@@ -3059,7 +3083,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  		return;
  	// check for special cases where the overflow or target has just passed
  	// (we probably missed it because we're doing/checking other things)
-@@ -138,7 +172,10 @@ static __fi void cpuRcntSet()
+@@ -138,7 +173,10 @@ static __fi void cpuRcntSet()
  
  	// Also check next HSync
  	s32 nextHsync = hsyncCounter.deltaCycles - (cpuRegs.cycle - hsyncCounter.startCycle);
@@ -3071,7 +3095,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  		nextDeltaCounter = nextHsync;
  
  	for (i = 0; i < 4; i++)
-@@ -353,6 +390,7 @@ static bool RetimeVSync(bool force)
+@@ -353,6 +391,7 @@ static bool RetimeVSync(bool force)
  
  	if (vSyncInfo.Framerate != frames_per_second || vSyncInfo.VideoMode != gsVideoMode || force)
  	{
@@ -3079,7 +3103,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  		const vSyncTimingInfo old = vSyncInfo;
  		u32 total_scanlines = 0;
  		bool custom = false;
-@@ -560,6 +598,8 @@ static __fi void VSyncStart(u64 sCycle)
+@@ -560,6 +599,8 @@ static __fi void VSyncStart(u64 sCycle)
  	IopBridge::AutoEjectTick<M>();
  	// Memcard IO detection - Uses a tick system to determine when memcards are no longer being written.
  	IopBridge::MemcardBusyTick<M>();
@@ -3088,16 +3112,18 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  
  	if (!GSSMODE1reg.SINT)
  	{
-@@ -683,6 +723,8 @@ __fi void rcntUpdate_vSync()
+@@ -683,6 +724,10 @@ __fi void rcntUpdate_vSync()
  		vsyncCounter.deltaCycles = vSyncInfo.GSBlank;
  
  		VSyncStart<M>(vsyncCounter.startCycle);
 +		if (IpuFast::On(IpuFast::Count)) [[unlikely]]
 +			IpuFast::NoteVsync();
++		if (EeRotateSkip::Enabled()) [[unlikely]]
++			EeRotateSkip::NoteVsync();
  
  		vsyncCounter.Mode = MODE_GSBLANK;
  
-@@ -985,8 +1027,69 @@ static __fi void rcntEndGate(bool isVblank, u64 sCycle)
+@@ -985,8 +1030,69 @@ static __fi void rcntEndGate(bool isVblank, u64 sCycle)
  	// rcntUpdate, since we're being called from there anyway.
  }
  
@@ -3167,7 +3193,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  	rcntSyncCounter(index);
  
  	// Clear OverflowReached and TargetReached flags (0xc00 mask), but *only* if they are set to 1 in the
-@@ -1007,11 +1110,13 @@ static __fi void rcntWmode(int index, u32 value)
+@@ -1007,11 +1113,13 @@ static __fi void rcntWmode(int index, u32 value)
  	counters[index].startCycle = cpuRegs.cycle & ~((u64)counters[index].rate - 1);
  	_rcntSetGate(index);
  	_rcntSet(index);
@@ -3181,7 +3207,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  
  	// re-calculate the start cycle of the counter based on elapsed time since the last counter update:
  	rcntSyncCounter(index);
-@@ -1030,6 +1135,7 @@ static __fi void rcntWcount(int index, u32 value)
+@@ -1030,6 +1138,7 @@ static __fi void rcntWcount(int index, u32 value)
  static __fi void rcntWtarget(int index, u32 value)
  {
  	EECNT_LOG("EE Counter[%d] writeTarget = %x", index, value);
@@ -3189,7 +3215,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  
  	counters[index].target = value & 0xffff;
  
-@@ -1055,6 +1161,7 @@ __fi u32 rcntRcount(int index)
+@@ -1055,6 +1164,7 @@ __fi u32 rcntRcount(int index)
  {
  	u32 ret;
  
@@ -3197,7 +3223,7 @@ index 388066979e7e5ebea3417ca74ff6fa4e3f538e8f..489f2906ae85d10227a302d1760a6a67
  	rcntSyncCounter(index);
  
  	ret = counters[index].count;
-@@ -1173,6 +1280,8 @@ template bool rcntWrite32<0x01>(u32 mem, mem32_t& value);
+@@ -1173,6 +1283,8 @@ template bool rcntWrite32<0x01>(u32 mem, mem32_t& value);
  
  bool SaveStateBase::rcntFreeze()
  {
@@ -3405,6 +3431,679 @@ index 20206435606fd2311839acef28043cecf01ed404..17999ec8405064b8e0543c4a2e3bc5b5
  			}
  			return false;
  		}
+diff --git a/pcsx2/EeRotateSkip.cpp b/pcsx2/EeRotateSkip.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..9bb4147d77bc9802127849cb9c1b0ed6ba611784
+--- /dev/null
++++ b/pcsx2/EeRotateSkip.cpp
+@@ -0,0 +1,615 @@
++// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
++// SPDX-License-Identifier: GPL-3.0+
++
++#include "EeRotateSkip.h"
++
++#include "Common.h"
++#include "Counters.h"
++#include "IopThread/IopThreadMode.h"
++#include "vtlb.h"
++
++#include "common/Console.h"
++
++#include <algorithm>
++#include <cstddef>
++#include <cstdlib>
++#include <cstring>
++#include <utility>
++
++namespace EeRotateSkip
++{
++	int g_mode = [] {
++		const char* const s = std::getenv("ARMSX2_EE_ROTATE_SKIP");
++		return s ? std::atoi(s) : 0;
++	}();
++
++	namespace
++	{
++		constexpr u32 kMaxLines = 768;
++		constexpr u32 kSlots = 2048; // of the table of lines
++		constexpr u32 kMaxInstructions = 12000;
++		constexpr u32 kMaxWait = 1024; // arrivals before the next try, after many that failed
++
++		// Everything a round can depend on besides memory.
++		struct Regs
++		{
++			u64 g[32][2];
++			u64 hi[2], lo[2];
++			u32 f[32];
++			u32 sa, status, fcr31, acc;
++			u32 cause, epc; // what a SYSCALL sets
++
++			void Load()
++			{
++				std::memcpy(g, cpuRegs.GPR.r, sizeof(g));
++				std::memcpy(hi, &cpuRegs.HI, sizeof(hi));
++				std::memcpy(lo, &cpuRegs.LO, sizeof(lo));
++				for (u32 i = 0; i < 32; i++)
++					f[i] = fpuRegs.fpr[i].Word();
++				sa = cpuRegs.sa;
++				status = cpuRegs.CP0.n.Status.val;
++				cause = cpuRegs.CP0.n.Cause;
++				epc = cpuRegs.CP0.n.EPC;
++				fcr31 = fpuRegs.fprc[31];
++				acc = fpuRegs.ACC.Word();
++			}
++			bool operator==(const Regs& o) const { return std::memcmp(this, &o, sizeof(*this)) == 0; }
++			/// As a round finds them.
++			bool SameAtCall(const Regs& o) const { return std::memcmp(this, &o, offsetof(Regs, cause)) == 0; }
++		};
++
++		// Sixteen bytes of memory the round looks at.
++		struct Line
++		{
++			const u64* host;
++			u64 before[2];
++			u64 now[2];
++			u64 found[2]; // ff for every byte the round reads before it writes it, if it does
++			u64 wrote[2]; // ff for every byte it writes
++		};
++
++		struct
++		{
++			bool valid = false;
++			u32 at = 0;
++			Regs regs;
++		} s_memo;
++
++		// The proof's lines as Holds goes through them, in the order of memory.
++		struct Whole
++		{
++			const u64* host;
++			u64 want[2];
++		};
++		struct Part
++		{
++			const u64* host;
++			u64 want[2];
++			u64 mask[2];
++		};
++		Whole s_whole[kMaxLines]; // the round finds all sixteen bytes
++		Part s_part[kMaxLines]; // some of them
++		Part s_put[kMaxLines]; // what it writes
++		u32 s_wholes, s_parts, s_puts;
++		Line s_lines[kMaxLines];
++		u32 s_num;
++		u16 s_table[kSlots]; // line number + 1
++		Regs s_regs;
++
++		// Who was here lately.
++		struct Arrival
++		{
++			u32 at, sp;
++			u64 exceptions, calls;
++		};
++		Arrival s_arrivals[8];
++		u32 s_next = 0;
++		u64 s_calls = 0; // times Idle was asked at a call to give way and did not skip
++		u32 s_wait = 0, s_waits = 0;
++
++		struct
++		{
++			u64 calls, proofs, failed, skips, cycles, changed, regs;
++		} s_count;
++		u32 s_told = 0;
++
++		bool Refuse(const char* why, u32 pc, u32 what)
++		{
++			if (g_mode >= 2 && s_told < 60)
++			{
++				s_told++;
++				Console.WriteLn("ROTATE: no proof: %s at %08x (%08x), %u lines", why, pc, what, s_num);
++			}
++			return false;
++		}
++
++		// The line a guest address is in, main RAM or scratchpad only. By its place in memory: several addresses lead to one.
++		Line* Find(u32 address)
++		{
++			const vtlb_private::VTLBVirtual page = vtlb_private::vtlbdata.vmap[address >> vtlb_private::VTLB_PAGE_BITS];
++			if (page.isHandler(address))
++				return nullptr;
++			const uptr at = page.assumePtr(address & ~15u);
++			const u64* const host = reinterpret_cast<const u64*>(at);
++			u32 slot = (static_cast<u32>(at >> 4) * 0x9e3779b1u) >> 21;
++			static_assert(kSlots == 1u << 11);
++			for (; s_table[slot]; slot = (slot + 1) & (kSlots - 1))
++			{
++				Line& l = s_lines[s_table[slot] - 1];
++				if (l.host == host)
++					return &l;
++			}
++			if (s_num == kMaxLines || (at - reinterpret_cast<uptr>(eeMem->Main) >= Ps2MemSize::ExposedRam &&
++				at - reinterpret_cast<uptr>(eeMem->Scratch) >= Ps2MemSize::Scratch))
++				return nullptr;
++			Line& l = s_lines[s_num++];
++			s_table[slot] = static_cast<u16>(s_num);
++			l.host = host;
++			l.before[0] = l.now[0] = host[0];
++			l.before[1] = l.now[1] = host[1];
++			l.found[0] = l.found[1] = l.wrote[0] = l.wrote[1] = 0;
++			return &l;
++		}
++
++		template <typename T>
++		bool Read(u32 address, T* value)
++		{
++			Line* const l = (address & (sizeof(T) - 1)) ? nullptr : Find(address);
++			if (!l)
++				return false;
++			std::memcpy(value, reinterpret_cast<const u8*>(l->now) + (address & 15), sizeof(T));
++			u64 bytes[2] = {};
++			std::memset(reinterpret_cast<u8*>(bytes) + (address & 15), 0xff, sizeof(T));
++			l->found[0] |= bytes[0] & ~l->wrote[0];
++			l->found[1] |= bytes[1] & ~l->wrote[1];
++			return true;
++		}
++
++		template <typename T>
++		bool Write(u32 address, T value)
++		{
++			Line* const l = (address & (sizeof(T) - 1)) ? nullptr : Find(address);
++			if (!l)
++				return false;
++			std::memcpy(reinterpret_cast<u8*>(l->now) + (address & 15), &value, sizeof(T));
++			std::memset(reinterpret_cast<u8*>(l->wrote) + (address & 15), 0xff, sizeof(T));
++			return true;
++		}
++
++		struct Quad
++		{
++			u64 d[2];
++		};
++
++		u64 Sext(u32 v) { return static_cast<u64>(static_cast<s64>(static_cast<s32>(v))); }
++
++		// One round on the copy, from the SYSCALL at `at` back to it.
++		bool Prove(u32 at)
++		{
++			std::memset(s_table, 0, sizeof(s_table));
++			s_num = 0;
++			s_regs.Load();
++			// An event ends the wait by an interrupt, which has to be let in at the SYSCALL: the skip never gets to a place of the round
++			// where it is (EIE and IE on, EXL and ERL off; the masks of INTC and DMAC below).
++			if ((s_regs.status & 0x10007) != 0x10001)
++				return Refuse("interrupts off", at, s_regs.status);
++			Regs r = s_regs;
++			bool fcr_known = true;
++			u32 pc = at, after = 0; // after: where the branch before the instruction in its delay slot goes
++			bool slot = false;
++			for (u32 count = 0; count < kMaxInstructions; count++)
++			{
++				// The other threads call it from the same place: this one has its stack.
++				if (pc == at && count && !slot && r.g[29][0] == s_regs.g[29][0])
++				{
++					if (!fcr_known || !(r == s_regs))
++					{
++						return Refuse("other registers", pc, count);
++					}
++					for (u32 i = 0; i < s_num; i++)
++					{
++						const Line& l = s_lines[i];
++						if (l.now[0] != l.before[0] || l.now[1] != l.before[1])
++							return Refuse("other memory", static_cast<u32>(reinterpret_cast<const u8*>(l.host) - eeMem->Main), static_cast<u32>(l.now[0]));
++					}
++					return true;
++				}
++				u32 op;
++				if (!Read(pc, &op))
++					return Refuse("code", pc, 0);
++				const u32 rs = (op >> 21) & 31, rt = (op >> 16) & 31, rd = (op >> 11) & 31, sa = (op >> 6) & 31;
++				const s32 imm = static_cast<s16>(op);
++				const u64 s = r.g[rs][0], t = r.g[rt][0];
++				const u32 address = static_cast<u32>(s) + imm;
++				const u32 here = pc;
++				u32 next = slot ? after : pc + 4;
++				const bool in_slot = std::exchange(slot, false);
++				bool taken = false, branch = false, likely = false;
++				u32 to = here + 4 + (static_cast<u32>(imm) << 2);
++				const auto set = [&r](u32 reg, u64 v) {
++					if (reg)
++						r.g[reg][0] = v;
++				};
++				const auto unknown = [&] { return Refuse("instruction", here, op); };
++				const auto reach = [&] { return Refuse("address", here, address); };
++
++				switch (op >> 26)
++				{
++					case 0: // SPECIAL
++						switch (op & 63)
++						{
++							case 0: set(rd, Sext(static_cast<u32>(t) << sa)); break;
++							case 2: set(rd, Sext(static_cast<u32>(t) >> sa)); break;
++							case 3: set(rd, Sext(static_cast<u32>(static_cast<s32>(t) >> sa))); break;
++							case 4: set(rd, Sext(static_cast<u32>(t) << (s & 31))); break;
++							case 6: set(rd, Sext(static_cast<u32>(t) >> (s & 31))); break;
++							case 7: set(rd, Sext(static_cast<u32>(static_cast<s32>(t) >> (s & 31)))); break;
++							case 8: branch = taken = true; to = static_cast<u32>(s); break; // JR
++							case 9: branch = taken = true; to = static_cast<u32>(s); set(rd, here + 8); break; // JALR
++							case 10: if (!t) set(rd, s); break; // MOVZ
++							case 11: if (t) set(rd, s); break; // MOVN
++							case 12: // SYSCALL
++							{
++								const s32 v1 = static_cast<s32>(r.g[3][0]);
++								if (static_cast<u8>(v1 < 0 ? -v1 : v1) != kRotate || in_slot || (r.status & 0x00400006)) // BEV, ERL, EXL
++									return Refuse("call", here, static_cast<u32>(v1));
++								r.cause = 0x20;
++								r.epc = here;
++								r.status |= 2;
++								next = 0x80000180;
++								break;
++							}
++							case 15: break; // SYNC
++							case 16: set(rd, r.hi[0]); break;
++							case 17: r.hi[0] = s; break;
++							case 18: set(rd, r.lo[0]); break;
++							case 19: r.lo[0] = s; break;
++							case 20: set(rd, t << (s & 63)); break;
++							case 22: set(rd, t >> (s & 63)); break;
++							case 23: set(rd, static_cast<u64>(static_cast<s64>(t) >> (s & 63))); break;
++							case 24: // MULT
++							case 25: // MULTU
++							{
++								const u64 product = (op & 1) ? static_cast<u64>(static_cast<u32>(s)) * static_cast<u32>(t) :
++								                               static_cast<u64>(static_cast<s64>(static_cast<s32>(s)) * static_cast<s32>(t));
++								r.lo[0] = Sext(static_cast<u32>(product));
++								r.hi[0] = Sext(static_cast<u32>(product >> 32));
++								set(rd, r.lo[0]);
++								break;
++							}
++							case 32: // ADD, taken not to overflow only if it does not
++							{
++								const s64 sum = static_cast<s64>(static_cast<s32>(s)) + static_cast<s32>(t);
++								if (sum != static_cast<s32>(sum))
++									return unknown();
++								set(rd, static_cast<u64>(sum));
++								break;
++							}
++							case 33: set(rd, Sext(static_cast<u32>(s) + static_cast<u32>(t))); break;
++							case 35: set(rd, Sext(static_cast<u32>(s) - static_cast<u32>(t))); break;
++							case 36: set(rd, s & t); break;
++							case 37: set(rd, s | t); break;
++							case 38: set(rd, s ^ t); break;
++							case 39: set(rd, ~(s | t)); break;
++							case 40: set(rd, r.sa); break; // MFSA
++							case 41: r.sa = static_cast<u32>(s) & 15; break; // MTSA
++							case 42: set(rd, static_cast<s64>(s) < static_cast<s64>(t)); break;
++							case 43: set(rd, s < t); break;
++							case 45: set(rd, s + t); break;
++							case 47: set(rd, s - t); break;
++							case 56: set(rd, t << sa); break;
++							case 58: set(rd, t >> sa); break;
++							case 59: set(rd, static_cast<u64>(static_cast<s64>(t) >> sa)); break;
++							case 60: set(rd, t << (sa + 32)); break;
++							case 62: set(rd, t >> (sa + 32)); break;
++							case 63: set(rd, static_cast<u64>(static_cast<s64>(t) >> (sa + 32))); break;
++							default: return unknown();
++						}
++						break;
++					case 1: // REGIMM
++						if (rt > 3)
++							return unknown();
++						branch = true;
++						taken = (static_cast<s64>(s) < 0) == !(rt & 1);
++						likely = rt & 2;
++						break;
++					case 2: // J
++					case 3: // JAL
++						branch = taken = true;
++						to = ((here + 4) & 0xf0000000) | ((op & 0x3ffffff) << 2);
++						if (op & (1u << 26))
++							set(31, here + 8);
++						break;
++					case 4: case 20: branch = true; taken = s == t; likely = op >> 30; break;
++					case 5: case 21: branch = true; taken = s != t; likely = op >> 30; break;
++					case 6: case 22: branch = true; taken = static_cast<s64>(s) <= 0; likely = op >> 30; break;
++					case 7: case 23: branch = true; taken = static_cast<s64>(s) > 0; likely = op >> 30; break;
++					case 9: set(rt, Sext(address)); break; // ADDIU
++					case 10: set(rt, static_cast<s64>(s) < imm); break;
++					case 11: set(rt, s < static_cast<u64>(static_cast<s64>(imm))); break;
++					case 12: set(rt, s & (op & 0xffff)); break;
++					case 13: set(rt, s | (op & 0xffff)); break;
++					case 14: set(rt, s ^ (op & 0xffff)); break;
++					case 15: set(rt, Sext(op << 16)); break;
++					case 25: set(rt, s + static_cast<s64>(imm)); break; // DADDIU
++					case 16: // COP0
++						if (rs == 0) // MFC0
++						{
++							if (rd == 12)
++								set(rt, Sext(r.status & 0xf0c79c1f));
++							else if (rd == 13)
++								set(rt, Sext(r.cause));
++							else if (rd == 14)
++								set(rt, Sext(r.epc));
++							else
++								return unknown();
++						}
++						else if (rs == 4 && rd == 12 && !((t ^ s_regs.status) & 0x8c00))
++							r.status = static_cast<u32>(t);
++						else if (rs == 4 && rd == 14)
++							r.epc = static_cast<u32>(t);
++						else if (op == 0x42000018) // ERET
++						{
++							if ((r.status & 4) || in_slot)
++								return unknown();
++							r.status &= ~2u;
++							next = r.epc;
++						}
++						else if (op == 0x42000038 || op == 0x42000039) // EI, DI
++						{
++							if ((r.status & 0x20006) || !(r.status & 0x18))
++								r.status = (r.status & ~0x10000u) | (op == 0x42000038 ? 0x10000u : 0);
++						}
++						else
++							return unknown();
++						break;
++					case 17: // COP1
++						if (rs == 0)
++							set(rt, Sext(r.f[rd]));
++						else if (rs == 4)
++							r.f[rd] = static_cast<u32>(t);
++						else if (rs == 2 && rd == 31 && fcr_known)
++							set(rt, Sext((r.fcr31 & 0x0083c078) | 0x01000001));
++						else if (rs == 6 && rd == 31)
++						{
++							r.fcr31 = static_cast<u32>(t);
++							fcr_known = true;
++						}
++						else if (rs == 16 && ((op & 63) == 28 || ((op & 63) == 24 && !sa)))
++						{
++							// How the kernel keeps the accumulator: f + 0 * -0, and back as f + -0.
++							const u32 x = r.f[rd], y = r.f[rt];
++							const bool out = (op & 63) == 28;
++							const u32 v = out ? r.acc : x;
++							if (y != 0x80000000 || (out && x) || (v & 0x7f800000) == 0x7f800000 || (!(v & 0x7f800000) && (v & 0x7fffff)))
++								return unknown();
++							(out ? r.f[sa] : r.acc) = v;
++							fcr_known = false; // it may clear flags, or not
++						}
++						else
++							return unknown();
++						break;
++					case 28: // MMI
++						switch (op & 63)
++						{
++							case 16: set(rd, r.hi[1]); break;
++							case 17: r.hi[1] = s; break;
++							case 18: set(rd, r.lo[1]); break;
++							case 19: r.lo[1] = s; break;
++							case 24: // MULT1
++							{
++								const s64 product = static_cast<s64>(static_cast<s32>(s)) * static_cast<s32>(t);
++								r.lo[1] = Sext(static_cast<u32>(product));
++								r.hi[1] = Sext(static_cast<u32>(product >> 32));
++								set(rd, r.lo[1]);
++								break;
++							}
++							case 41:
++								if (sa != 18) // POR
++									return unknown();
++								if (rd)
++								{
++									r.g[rd][1] = r.g[rs][1] | r.g[rt][1];
++									r.g[rd][0] = s | t;
++								}
++								break;
++							default: return unknown();
++						}
++						break;
++					case 30: // LQ
++					{
++						Quad v;
++						if (!Read(address & ~15u, &v))
++							return reach();
++						if (rt)
++							std::memcpy(r.g[rt], &v, 16);
++						break;
++					}
++					case 31: // SQ
++						if (!Write(address & ~15u, Quad{{r.g[rt][0], r.g[rt][1]}}))
++							return reach();
++						break;
++#define LOAD(CODE, TYPE, VALUE) \
++	case CODE: \
++	{ \
++		TYPE v; \
++		if (!Read(address, &v)) \
++			return reach(); \
++		VALUE; \
++		break; \
++	}
++						LOAD(32, s8, set(rt, static_cast<u64>(static_cast<s64>(v))))
++						LOAD(33, s16, set(rt, static_cast<u64>(static_cast<s64>(v))))
++						LOAD(35, u32, set(rt, Sext(v)))
++						LOAD(36, u8, set(rt, v))
++						LOAD(37, u16, set(rt, v))
++						LOAD(39, u32, set(rt, v))
++						LOAD(55, u64, set(rt, v))
++						LOAD(49, u32, r.f[rt] = v)
++#undef LOAD
++					case 40: if (!Write(address, static_cast<u8>(t))) return reach(); break;
++					case 41: if (!Write(address, static_cast<u16>(t))) return reach(); break;
++					case 43: if (!Write(address, static_cast<u32>(t))) return reach(); break;
++					case 63: if (!Write(address, t)) return reach(); break;
++					case 57: if (!Write(address, r.f[rt])) return reach(); break;
++					case 51: break; // PREF
++					default: return unknown();
++				}
++
++				if (branch)
++				{
++					if (in_slot)
++						return unknown();
++					if (taken)
++					{
++						slot = true;
++						after = to;
++					}
++					else if (likely)
++						next = here + 8;
++				}
++				pc = next;
++			}
++			return Refuse("too long", pc, 0);
++		}
++
++		void Keep()
++		{
++			std::sort(s_lines, s_lines + s_num, [](const Line& a, const Line& b) { return a.host < b.host; });
++			s_wholes = s_parts = s_puts = 0;
++			for (u32 i = 0; i < s_num; i++)
++			{
++				const Line& l = s_lines[i];
++				if (!~(l.found[0] & l.found[1]))
++					s_whole[s_wholes++] = {l.host, {l.before[0], l.before[1]}};
++				else if (l.found[0] | l.found[1])
++					s_part[s_parts++] = {l.host, {l.before[0], l.before[1]}, {l.found[0], l.found[1]}};
++				if (l.wrote[0] | l.wrote[1])
++					s_put[s_puts++] = {l.host, {l.before[0], l.before[1]}, {l.wrote[0], l.wrote[1]}};
++			}
++		}
++
++		// Is all that a round finds as it was at the proof? Then it leaves behind what it did there. What an interrupt has put in places the
++		// round writes before it reads them (the kernel's stack, Cause, EPC) does not matter to it: this is then the round that clears it.
++		bool Holds()
++		{
++			Regs now;
++			now.Load();
++			if (!now.SameAtCall(s_memo.regs))
++			{
++				s_count.regs++;
++				return false;
++			}
++			for (u32 i = 0; i < s_parts; i++)
++			{
++				const Part& l = s_part[i];
++				if (((l.host[0] ^ l.want[0]) & l.mask[0]) | ((l.host[1] ^ l.want[1]) & l.mask[1])) [[unlikely]]
++					return false;
++			}
++			for (u32 i = 0; i < s_wholes;)
++			{
++				u64 other = 0;
++				for (const u32 end = std::min(i + 16, s_wholes); i < end; i++)
++				{
++					const Whole& l = s_whole[i];
++					other |= (l.host[0] ^ l.want[0]) | (l.host[1] ^ l.want[1]);
++				}
++				if (other) [[unlikely]]
++					return false;
++			}
++			for (u32 i = 0; i < s_puts; i++)
++			{
++				const Part& l = s_put[i];
++				for (u32 k = 0; k < 2; k++)
++				{
++					if ((l.host[k] ^ l.want[k]) & l.mask[k])
++						const_cast<u64*>(l.host)[k] = (l.host[k] & ~l.mask[k]) | (l.want[k] & l.mask[k]);
++				}
++			}
++			cpuRegs.CP0.n.Cause = s_memo.regs.cause;
++			cpuRegs.CP0.n.EPC = s_memo.regs.epc;
++			return true;
++		}
++	} // namespace
++
++	u32 Idle(u32 at)
++	{
++		const s32 v1 = cpuRegs.GPR.n.v1.SL[0];
++		if (static_cast<u8>(v1 < 0 ? -v1 : v1) != kRotate)
++			return 0;
++		s_count.calls++;
++		const u32 sp = cpuRegs.GPR.n.sp.UL[0];
++		bool idle = false;
++		if (s_memo.valid && s_memo.at == at && static_cast<u32>(s_memo.regs.g[29][0]) == sp)
++		{
++			idle = Holds();
++			s_count.changed += !idle;
++		}
++		if (!idle)
++		{
++			Arrival* a = nullptr;
++			for (Arrival& x : s_arrivals)
++			{
++				if (x.at == at && x.sp == sp)
++					a = &x;
++			}
++			const bool round = a && g_eeExceptions - a->exceptions == s_calls - a->calls;
++			if (!a)
++				a = &s_arrivals[s_next++ % std::size(s_arrivals)];
++			*a = {at, sp, g_eeExceptions, s_calls};
++			if (round && s_wait)
++				s_wait--;
++			else if (round)
++			{
++				s_count.proofs++;
++				s_memo.valid = false;
++				if (Prove(at))
++				{
++					s_memo.valid = idle = true;
++					s_memo.at = at;
++					s_memo.regs = s_regs;
++					Keep();
++					s_waits = 0;
++				}
++				else
++				{
++					s_count.failed++;
++					s_waits = std::min(s_waits * 2 + 1, kMaxWait);
++					s_wait = s_waits;
++				}
++			}
++		}
++		if (!idle || g_mode == 3)
++		{
++			s_calls++; // the kernel is asked now
++			return 0;
++		}
++		cpuTestAsWithLines();
++		const s64 left = static_cast<s64>(cpuRegs.nextEventCycle - cpuRegs.cycle);
++		if (left > 0)
++		{
++			s_count.cycles += left;
++			cpuRegs.cycle = cpuRegs.nextEventCycle;
++		}
++		s_count.skips++;
++		eeFastForwardKind |= IopThread::FastForward::WaitLoop;
++		cpuRegs.pc = at;
++		return 1;
++	}
++
++	void Forget()
++	{
++		s_memo.valid = false;
++	}
++
++	void NoteVsync()
++	{
++		static u32 s_vsyncs = 0;
++		if (g_mode < 2 || ++s_vsyncs % 60)
++			return;
++		const auto u = [](u64 v) { return static_cast<unsigned long long>(v); };
++		Console.WriteLn("ROTATE: %u vsyncs: asked %llu, %llu skips of %llu cycles, changed %llu (%llu registers), %llu proofs, %llu failed; lines %u whole %u part %u put", s_vsyncs,
++			u(s_count.calls), u(s_count.skips), u(s_count.cycles), u(s_count.changed), u(s_count.regs), u(s_count.proofs), u(s_count.failed), s_wholes, s_parts, s_puts);
++		s_count = {};
++	}
++} // namespace EeRotateSkip
+diff --git a/pcsx2/EeRotateSkip.h b/pcsx2/EeRotateSkip.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e61d9fa5a5b92ea59723a59f921e9e11d486824
+--- /dev/null
++++ b/pcsx2/EeRotateSkip.h
+@@ -0,0 +1,46 @@
++// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
++// SPDX-License-Identifier: GPL-3.0+
++
++#pragma once
++
++#include "common/Pcsx2Defs.h"
++
++// Skip of threads that only give way to each other.
++//
++// A game whose threads wait by RotateThreadReadyQueue() never lets the EE rest: each looks at what it waits for, finds nothing, and has the
++// kernel save the whole of it and restore the next, which does the same. In a movie that is most of the EE's time.
++//
++// What is proven, and where:
++//
++// 1. A thread comes to the same such SYSCALL again with nothing but such calls in between, no interrupt: the threads may be going
++//    round (Idle).
++// 2. Prove runs the way round once on a copy, from the SYSCALL through the kernel and the other threads back to it, by an interpreter of its own
++//    that touches nothing: every byte it needs of memory, registers and the kernel's code is noted, what it writes stays in the
++//    copy. A register of the hardware, the clock or an instruction it does not know ends it. If at the end all registers and every
++//    byte written are what they were at the start, a round changes nothing, and so do all that follow.
++// 3. That holds until something changes what was noted, which only an event can do: before each skip the notes are compared
++//    with what is there (Holds). An event that changes something in the notes is followed by rounds that are run for real.
++// 4. The skip takes the clock to the next event, with the EE at the SYSCALL. The event comes at its cycle, only at this place of the round and not
++//    at another, which is as good: the round has no place in time.
++//
++// ARMSX2_EE_ROTATE_SKIP = 0 off (default), 1 on, 2 on with counters in the log every 60 vsyncs, 3 proves and counts but does not skip.
++namespace EeRotateSkip
++{
++	extern int g_mode;
++	inline bool Enabled() { return g_mode != 0; }
++
++	/// The call's number, whichever sign it has.
++	static constexpr u8 kRotate = 0x2b;
++
++	/// At the SYSCALL at `at`, with cpuRegs in memory. Not 0: pc and clock are set, go to the event test.
++	u32 Idle(u32 at);
++
++	/// The EE was reset or its TLB changed: addresses may lead elsewhere. A loaded state needs none of this, all that counts is compared.
++	void Forget();
++
++	/// Vsync: the counters.
++	void NoteVsync();
++} // namespace EeRotateSkip
++
++/// Every exception the EE has taken (R5900.cpp).
++extern u64 g_eeExceptions;
 diff --git a/pcsx2/EeWaitSkip.cpp b/pcsx2/EeWaitSkip.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e54e33480f02e04ded3b0f72d9ba0dd405e2e0d9
@@ -27908,7 +28607,7 @@ index 9fd706201c16e5651d6bed705d2ed8520876919e..bab1a502b5c13af20be0c56a0bd0f6cb
  				break;
  
 diff --git a/pcsx2/IPU/IPU.cpp b/pcsx2/IPU/IPU.cpp
-index f43708c9295a8c018b8ace4573ef4091d89d964f..385fe3121d8611dde976212a9e32fa2d04ae03ee 100644
+index f43708c9295a8c018b8ace4573ef4091d89d964f..11f6adcd1753e25e330361a03e234c1bf9ed9725 100644
 --- a/pcsx2/IPU/IPU.cpp
 +++ b/pcsx2/IPU/IPU.cpp
 @@ -5,6 +5,7 @@
@@ -27952,8 +28651,16 @@ index f43708c9295a8c018b8ace4573ef4091d89d964f..385fe3121d8611dde976212a9e32fa2d
  
  	switch (ipu_cmd.CMD)
  	{
+@@ -520,6 +526,7 @@ __fi void IPUCMD_WRITE(u32 val)
+ 			break;
+ 
+ 		case SCE_IPU_CSC:
++			IpuFast::g_cscStart = cpuRegs.cycle;
+ 			break;
+ 
+ 		case SCE_IPU_PACK:
 diff --git a/pcsx2/IPU/IPU_MultiISA.cpp b/pcsx2/IPU/IPU_MultiISA.cpp
-index d8f24638e52f080aab04bdf5281697219f2531aa..a007838341dec43aedfdb66b02dd4fd8625e3fbb 100644
+index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b3a12d74f 100644
 --- a/pcsx2/IPU/IPU_MultiISA.cpp
 +++ b/pcsx2/IPU/IPU_MultiISA.cpp
 @@ -11,6 +11,7 @@
@@ -27964,7 +28671,25 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..a007838341dec43aedfdb66b02dd4fd8
  #include "IPU/yuv2rgb.h"
  #include "IPU/IPU_MultiISA.h"
  
-@@ -1952,6 +1953,49 @@ static bool ipuSETVQ(u32 val)
+@@ -1093,6 +1094,17 @@ __ri static bool slice_intra_DCT(const int cc, u8 * const dest, const int stride
+ 			return false;
+ 		}
+ 
++		// The difference is a code of up to 10 bits and up to 11 more behind it. Where the input ends among them, they come with the next
++		// quadword: taken before, the last bits were whatever the buffer had held.
++		const u32 start = UBITS(5);
++		const auto& code = start < 31 ? (cc == 0 ? DCtable.lum0[start] : DCtable.chrom0[start]) :
++		                                (cc == 0 ? DCtable.lum1[UBITS(9) - 0x1f0] : DCtable.chrom1[UBITS(10) - 0x3e0]);
++		if (!g_BP.FillBuffer(code.len + code.size))
++		{
++			ipu_cmd.pos[3] = 1;
++			return false;
++		}
++
+ 		/* Get the intra DC coefficient and inverse quantize it */
+ 		if (cc == 0)
+ 			decoder.dc_dct_pred[0] += get_luma_dc_dct_diff();
+@@ -1952,6 +1964,131 @@ static bool ipuSETVQ(u32 val)
  	return true;
  }
  
@@ -28011,14 +28736,97 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..a007838341dec43aedfdb66b02dd4fd8
 +	return true;
 +}
 +
++// What a macroblock of CSC takes by the ordinary steps, in EE cycles: see IPU_INT_FROM and IPU_INT_PROCESS in IPUdma.cpp.
++static constexpr u32 kCscCycles32 = 315, kCscCycles16 = 212;
++static constexpr u32 kCscRun = 64; // at most so many macroblocks in one piece: the channels' addresses still move during a picture
++
++// WholeConvert: the next macroblocks of a CSC in one piece, from where channel 4 reads to where channel 3 writes. The FIFOs and
++// the bit reader are left as full as they are, only with what is due so many macroblocks later, and the channels' registers
++// as they would be then. The last macroblock of the command, of the input and of the output is for the ordinary steps, which end the
++// transfers. False: nothing has been done.
++__ri static bool convertRun(tIPU_CMD_CSC csc)
++{
++	// One quadword in the bit reader, as the ordinary steps begin.
++	if (ipu_cmd.pos[0] || ipu_cmd.pos[1] || g_BP.BP || !g_BP.FillBuffer(64))
++		return false;
++	const u32 in = ipu1ch.madr, out = ipu0ch.madr;
++	const u32 held = ipuRegs.ctrl.OFC, ahead = g_BP.FP + g_BP.IFC;
++	const u32 size = csc.OFM ? sizeof(decoder.rgb16) / 16 : sizeof(decoder.rgb32) / 16;
++	constexpr u32 kIn = sizeof(decoder.mb8) / 16;
++	const u32 why = !ipu1ch.chcr.STR | !IPU1Status.InProgress << 1 | (ipu1ch.chcr.MOD == 2) << 2 | !ipu0ch.chcr.STR << 3 |
++		(ipu0ch.chcr.MOD != NORMAL_MODE) << 4 | (dmacRegs.ctrl.STS == STS_fromIPU) << 5 | !ipu1ch.qwc << 6 | !ipu0ch.qwc << 7 |
++		(((in | out) & 15) != 0) << 8 | (in >= Ps2MemSize::MainRam) << 9 | (out >= Ps2MemSize::MainRam) << 10;
++	IpuFast::g_count.runRefused |= why;
++	if (!ipu1ch.chcr.STR || !IPU1Status.InProgress || ipu1ch.chcr.MOD == 2 ||
++		!ipu0ch.chcr.STR || ipu0ch.chcr.MOD != NORMAL_MODE || dmacRegs.ctrl.STS == STS_fromIPU || !ipu1ch.qwc || !ipu0ch.qwc ||
++		((in | out) & 15))
++		return false;
++	const u32 n = std::min({kCscRun, static_cast<u32>(csc.MBC) - static_cast<u32>(ipu_cmd.index) - 1, (ipu1ch.qwc - 1) / kIn, (ipu0ch.qwc - 1) / size});
++	if (n < 2 || n > kCscRun)
++		return false;
++	const u32 in_size = n * kIn * 16, out_size = n * size * 16;
++	if (in >= Ps2MemSize::MainRam || out >= Ps2MemSize::MainRam || in + in_size > Ps2MemSize::MainRam || out + out_size > Ps2MemSize::MainRam ||
++		(in < out + out_size && out < in + in_size))
++		return false;
++
++	const u8* from = eeMem->Main + in;
++	u8* to = eeMem->Main + out;
++	u8* const in_fifo = reinterpret_cast<u8*>(ipu_fifo.in.data);
++	u8* const out_fifo = reinterpret_cast<u8*>(ipu_fifo.out.data);
++	for (u32 i = 0; i < held; i++, to += 16)
++		std::memcpy(to, out_fifo + ((ipu_fifo.out.readpos * 4 + i * 16) & 127), 16);
++	const u8* const converted = csc.OFM ? reinterpret_cast<const u8*>(&decoder.rgb16) : reinterpret_cast<const u8*>(&decoder.rgb32);
++	for (u32 i = 0; i < n; i++)
++	{
++		u8* mb = reinterpret_cast<u8*>(&decoder.mb8);
++		u32 left = kIn;
++		if (i == 0)
++		{
++			std::memcpy(mb, g_BP.internal_qwc, g_BP.FP * 16);
++			for (u32 q = 0; q < g_BP.IFC; q++)
++				std::memcpy(mb + (g_BP.FP + q) * 16, in_fifo + ((ipu_fifo.in.readpos * 4 + q * 16) & 127), 16);
++			mb += ahead * 16;
++			left -= ahead;
++		}
++		std::memcpy(mb, from, left * 16);
++		from += left * 16;
++		ipu_csc(decoder.mb8, decoder.rgb32, 0);
++		if (csc.OFM)
++			ipu_dither(decoder.rgb32, decoder.rgb16, csc.DTE);
++		const u32 now = i + 1 == n ? size - held : size;
++		std::memcpy(to, converted, now * 16);
++		to += now * 16;
++	}
++	for (u32 i = 0; i < held; i++)
++		std::memcpy(out_fifo + ((ipu_fifo.out.readpos * 4 + i * 16) & 127), converted + (size - held + i) * 16, 16);
++	std::memcpy(g_BP.internal_qwc, from, g_BP.FP * 16);
++	from += g_BP.FP * 16;
++	for (u32 q = 0; q < g_BP.IFC; q++, from += 16)
++		std::memcpy(in_fifo + ((ipu_fifo.in.readpos * 4 + q * 16) & 127), from, 16);
++
++	ipu1ch.madr += in_size;
++	ipu1ch.qwc -= n * kIn;
++	ipu0ch.madr += out_size;
++	ipu0ch.qwc -= n * size;
++	ipu_cmd.index += n;
++	IPUCoreStatus.WaitingOnIPUFrom = false;
++	IPUCoreStatus.WaitingOnIPUTo = false;
++	IPU_INT_PROCESS(n * (csc.OFM ? kCscCycles16 : kCscCycles32));
++	IpuFast::g_count.converted += n;
++	IpuFast::g_count.runs++;
++	IpuFast::g_count.runMacroblocks += n;
++	return true;
++}
++
  // IPU Transfers are split into 8Qwords so we need to send ALL the data
  __ri static bool ipuCSC(tIPU_CMD_CSC csc)
  {
-@@ -1959,14 +2003,16 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
+@@ -1959,14 +2096,17 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
  
  	for (;ipu_cmd.index < (int)csc.MBC; ipu_cmd.index++)
  	{
 -		for(;ipu_cmd.pos[0] < 48; ipu_cmd.pos[0]++)
++		if (IpuFast::On(IpuFast::WholeConvert) && convertRun(csc)) return false;
 +		if (!readMacroblock((u8*)&decoder.mb8, 48)) return false;
 +
 +		if (!g_ipu_converted)
@@ -28036,7 +28844,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..a007838341dec43aedfdb66b02dd4fd8
  		if (csc.OFM)
  		{
  			ipu_cmd.pos[1] += ipu_fifo.out.write(((u32*) & decoder.rgb16) + 4 * ipu_cmd.pos[1], 32 - ipu_cmd.pos[1]);
-@@ -1988,6 +2034,7 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
+@@ -1988,6 +2128,7 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
  
  		ipu_cmd.pos[0] = 0;
  		ipu_cmd.pos[1] = 0;
@@ -28044,7 +28852,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..a007838341dec43aedfdb66b02dd4fd8
  	}
  
  	return true;
-@@ -1999,14 +2046,16 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
+@@ -1999,14 +2140,16 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
  
  	for (;ipu_cmd.index < (int)csc.MBC; ipu_cmd.index++)
  	{
@@ -28067,7 +28875,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..a007838341dec43aedfdb66b02dd4fd8
  
  		if (csc.OFM)
  		{
-@@ -2029,6 +2078,7 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
+@@ -2029,6 +2172,7 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
  
  		ipu_cmd.pos[0] = 0;
  		ipu_cmd.pos[1] = 0;
@@ -28075,6 +28883,15 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..a007838341dec43aedfdb66b02dd4fd8
  	}
  
  	return true;
+@@ -2158,6 +2302,8 @@ __noinline void IPUWorker()
+ 
+ 		case SCE_IPU_CSC:
+ 			if (!ipuCSC(ipu_cmd.current)) return;
++			IpuFast::g_count.cscCycles += cpuRegs.cycle - IpuFast::g_cscStart;
++			IpuFast::g_count.cscMacroblocks += tIPU_CMD_CSC(ipu_cmd.current).MBC;
+ 			break;
+ 
+ 		case SCE_IPU_PACK:
 diff --git a/pcsx2/IPU/IPU_MultiISA.h b/pcsx2/IPU/IPU_MultiISA.h
 index deed18880d7cfa8d690e37b802bfdbd95cbfd493..925d3c3172ece07ca6dddf3a9563a00bf4ee5972 100644
 --- a/pcsx2/IPU/IPU_MultiISA.h
@@ -28226,10 +29043,10 @@ index 2296444abff8eb792ddd44cb788233d7bb38eae1..45097244bd3a019b81a7eb2ded118633
  extern void IPU0dma();
 diff --git a/pcsx2/IPU/IpuFast.cpp b/pcsx2/IPU/IpuFast.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..c0f6fe9f0f58911e4af309ce066d9aae1d34b867
+index 0000000000000000000000000000000000000000..38330cc9d4f6395e7f9e6080ab7f415b11ea8956
 --- /dev/null
 +++ b/pcsx2/IPU/IpuFast.cpp
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,45 @@
 +// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
 +// SPDX-License-Identifier: GPL-3.0+
 +
@@ -28249,6 +29066,7 @@ index 0000000000000000000000000000000000000000..c0f6fe9f0f58911e4af309ce066d9aae
 +
 +	u32 g_bits = ReadBits();
 +	Counters g_count;
++	u64 g_cscStart = 0;
 +	u32 g_wroteFrom = 0, g_wroteTo = ~0u;
 +
 +	void NoteVsync()
@@ -28260,11 +29078,11 @@ index 0000000000000000000000000000000000000000..c0f6fe9f0f58911e4af309ce066d9aae
 +		const auto u = [](u64 v) { return static_cast<unsigned long long>(v); };
 +		Console.WriteLn("IPUFAST: %u vsyncs: event tests %llu whole %llu lean (%llu after a wait), steps ipu %llu from %llu (%llu qwc) "
 +						"to %llu (%llu qwc), converted %llu, passes %llu of %llu, commands IDEC %llu BDEC %llu VDEC %llu FDEC %llu "
-+						"CSC %llu other %llu",
++						"CSC %llu other %llu, runs %llu of %llu (%llx), CSC %llu cycles for %llu",
 +			s_vsyncs, u(c.wholeTests), u(c.leanTests), u(c.followed), u(c.steps), u(c.fromSteps), u(c.fromQwc), u(c.toSteps), u(c.toQwc),
 +			u(c.converted), u(c.passes), u(c.passed), u(c.commands[1]), u(c.commands[2]), u(c.commands[3]), u(c.commands[4]),
 +			u(c.commands[7]),
-+			u(c.commands[0] + c.commands[5] + c.commands[6] + c.commands[8] + c.commands[9]));
++			u(c.commands[0] + c.commands[5] + c.commands[6] + c.commands[8] + c.commands[9]), u(c.runs), u(c.runMacroblocks), u(c.runRefused), u(c.cscCycles), u(c.cscMacroblocks));
 +		g_count = {};
 +	}
 +
@@ -28276,10 +29094,10 @@ index 0000000000000000000000000000000000000000..c0f6fe9f0f58911e4af309ce066d9aae
 +} // namespace IpuFast
 diff --git a/pcsx2/IPU/IpuFast.h b/pcsx2/IPU/IpuFast.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..f386250410131450479b366fc887649329504729
+index 0000000000000000000000000000000000000000..5b7364e8bced99157c10358ee42adf0c94c09e34
 --- /dev/null
 +++ b/pcsx2/IPU/IpuFast.h
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,61 @@
 +// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
 +// SPDX-License-Identifier: GPL-3.0+
 +
@@ -28305,6 +29123,9 @@ index 0000000000000000000000000000000000000000..f386250410131450479b366fc8876493
 +		// While the EE waits, the output of a macroblock goes to memory in one piece, all but its last eight quadwords. Needs
 +		// LeanTests, FollowWaits and the IOP on its own thread.
 +		WholeOutput = 16,
++		// CSC converts many macroblocks at once where the channels have the input and the room for them, from memory to memory,
++		// and lets the time pass that they would have taken.
++		WholeConvert = 32,
 +		// Counters in the log, once a second of guest time and at shutdown.
 +		Count = 0x10000,
 +	};
@@ -28319,9 +29140,12 @@ index 0000000000000000000000000000000000000000..f386250410131450479b366fc8876493
 +		u64 fromQwc, toQwc;
 +		u64 commands[16];
 +		u64 converted;
++		u64 runs, runMacroblocks, runRefused; // WholeConvert
++		u64 cscCycles, cscMacroblocks; // of whole CSC commands
 +		u64 passes, passed; // WholeOutput: times, and pairs of steps in them
 +	};
 +	extern Counters g_count;
++	extern u64 g_cscStart; // the cycle at which the last CSC was written
 +
 +	/// What the last lean event test wrote of main RAM, as [from, to). All of it if that is not known.
 +	extern u32 g_wroteFrom, g_wroteTo;
@@ -28335,6 +29159,1922 @@ index 0000000000000000000000000000000000000000..f386250410131450479b366fc8876493
 +
 +/// An event test for the steps of the IPU and its channels alone (R5900.cpp).
 +extern bool cpuEventTestIpu(u64 last_whole, u32 wait_cycles, u32* waited);
+diff --git a/pcsx2/IPU/MpegFast.cpp b/pcsx2/IPU/MpegFast.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..503270e0c2055f944047a75d2347188a00430205
+--- /dev/null
++++ b/pcsx2/IPU/MpegFast.cpp
+@@ -0,0 +1,1871 @@
++// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
++// SPDX-License-Identifier: GPL-3.0+
++
++#include "IPU/MpegFast.h"
++
++#include "Common.h"
++#include "GS/GS.h"
++#include "IPU/IPU.h"
++#include "IPU/IPUdma.h"
++#include "IPU/IPU_MultiISA.h"
++#include "IopThread/IopThreadVm.h"
++
++#include "common/Console.h"
++#include "common/Timer.h"
++
++#include <arm_neon.h>
++#include <array>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <utility>
++#include <vector>
++
++extern u64 eecount_on_last_vdec;
++
++namespace MpegFast
++{
++	static u32 ReadBits()
++	{
++		const char* const s = std::getenv("ARMSX2_MPEG_FAST");
++		return s ? static_cast<u32>(std::strtoul(s, nullptr, 0)) : 0;
++	}
++
++	u32 g_bits = ReadBits();
++
++	// --------------------------------------------------------------------------------------------------------------------
++	//  The library
++	// --------------------------------------------------------------------------------------------------------------------
++
++	namespace
++	{
++		constexpr u32 kRamMask = Ps2MemSize::MainRam - 1;
++		constexpr u32 kMbSize = 0x180; // a macroblock in memory: 16x16 Y, 8x8 Cb, 8x8 Cr, a byte each
++
++		// The library's notes.
++		enum Note : u32
++		{
++			N_ERROR,
++			N_SECOND_FIELD,
++			N_MB_WIDTH,
++			N_MB_HEIGHT,
++			N_CODING_TYPE,
++			N_FULL_FORWARD, // MPEG-1: full_pel and f_code, forward then backward
++			N_CODE_FORWARD,
++			N_FULL_BACKWARD,
++			N_CODE_BACKWARD,
++			N_F_CODES, // MPEG-2: [direction][x, y]
++			N_STRUCTURE,
++			N_TOP_FIRST,
++			N_FRAME_ONLY, // frame_pred_frame_dct
++			N_CONCEALMENT,
++			N_DC_RESET,
++			N_QUANTISER,
++			N_FORWARD, // buffers: [0] address, [0x10] macroblocks a column
++			N_BACKWARD,
++			N_CURRENT,
++			N_FORWARD_TOP,
++			N_BACKWARD_TOP,
++			N_CURRENT_TOP,
++			N_FORWARD_BOTTOM,
++			N_BACKWARD_BOTTOM,
++			N_CURRENT_BOTTOM,
++			N_SLOTS, // two macroblocks: one is being made, the other waits to be written
++			N_TOP_STALE, // the IPU's last command left no TOP
++			N_TOP,
++			N_TOP_BITS,
++			N_MPEG2,
++			NOTES,
++
++			// Behind the two macroblocks: which of them is being made.
++			SLOT = 0x280,
++			// In each of them:
++			S_SIZE = 0x140,
++			S_RESIDUE = 0x4, // where in the scratchpad the IPU's output goes
++			S_TO = 0x128,
++			S_PREDICTIONS = 0x12c,
++			S_INTRA = 0x130,
++			S_CODED = 0x134,
++			S_PREDICTED = 0x138,
++			S_EMPTY = 0x13c,
++		};
++
++		// The library's code: addresses relative to its function that decodes slices, `slice`. Hash() leaves out what the linker
++		// fills in.
++		struct Version
++		{
++			const char* name;
++			s32 first; // from the first function that has to be what is known here ...
++			u32 size; // ... to the end of the last
++			u32 hash;
++			s32 picture_end; // the end of the function that decodes a picture
++			s32 write; // the function that writes the macroblock that waits
++			u32 slice_code[4]; // the first words of `slice`, with which the search starts
++			bool structure; // the notes are in one structure, of which every function is told
++			s32 abort; // a note that somebody wants the library to stop; 0: there is none
++			// Its average of a prediction and one between four pixels loses the constant that rounds the latter after the first line,
++			// and goes on with 1 for 2. Such a macroblock is up to one step darker than the standard says, on a PS2 as well.
++			bool loses_rounding;
++			// `structure`: where in it. Else the two places in the code that have the address's halves.
++			struct
++			{
++				s32 upper, lower;
++			} notes[NOTES];
++		};
++
++		constexpr Version kVersions[] = {
++			{"2700", 0x103310 - 0x105828, 0x106a30 - 0x103310, 0x7037671e, 0x1056d4 - 0x105828, 0x104088 - 0x105828,
++				{0x27bdff50, 0xffb30090, 0x27a60040, 0xffb00060}, true, 0x10a0, true,
++				{{0x11c}, {0x120}, {0x12c}, {0x130}, {0x150}, {0x154}, {0x158}, {0x15c}, {0x160}, {0x164}, {0x174}, {0x178}, {0x17c}, {0x180}, {0x1b0}, {0x1b4}, {0x1b8}, {0x1bc}, {0x1c0}, {0x1c8}, {0x1cc}, {0x1d0}, {0x1d8}, {0x1dc}, {0x1e0}, {0x590}, {0x818}, {0x838}, {0x83c}, {0x848}}},
++			{"2420", 0x2eae50 - 0x2ed2a0, 0x2ee4a0 - 0x2eae50, 0x69736bd6, 0x2ed14c - 0x2ed2a0, 0x2ebbc8 - 0x2ed2a0,
++				{0x27bdff50, 0xffb30090, 0x27a60040, 0xffb00060}, true, 0, true,
++				{{0x11c}, {0x120}, {0x12c}, {0x130}, {0x150}, {0x154}, {0x158}, {0x15c}, {0x160}, {0x164}, {0x174}, {0x178}, {0x17c}, {0x180}, {0x1b0}, {0x1b4}, {0x1b8}, {0x1bc}, {0x1c0}, {0x1c8}, {0x1cc}, {0x1d0}, {0x1d8}, {0x1dc}, {0x1e0}, {0x590}, {0x818}, {0x838}, {0x83c}, {0x848}}},
++			{"2500", 0x1049e0 - 0x106e40, 0x108040 - 0x1049e0, 0xbb228ed5, 0x106cec - 0x106e40, 0x105758 - 0x106e40,
++				{0x27bdff50, 0xffb30090, 0x27a60040, 0xffb00060}, true, 0, true,
++				{{0x11c}, {0x120}, {0x12c}, {0x130}, {0x150}, {0x154}, {0x158}, {0x15c}, {0x160}, {0x164}, {0x174}, {0x178}, {0x17c}, {0x180}, {0x1b0}, {0x1b4}, {0x1b8}, {0x1bc}, {0x1c0}, {0x1c8}, {0x1cc}, {0x1d0}, {0x1d8}, {0x1dc}, {0x1e0}, {0x590}, {0x818}, {0x838}, {0x83c}, {0x848}}},
++			{"2800", 0x104310 - 0x106818, 0x107d10 - 0x104310, 0x51126ff1, 0x1066c4 - 0x106818, 0x105088 - 0x106818,
++				{0x27bdff50, 0xffb30090, 0x27a60040, 0xffb00060}, true, 0x10a0, true,
++				{{0x134}, {0x138}, {0x144}, {0x148}, {0x168}, {0x16c}, {0x170}, {0x174}, {0x178}, {0x17c}, {0x18c}, {0x190}, {0x194}, {0x198}, {0x1c8}, {0x1cc}, {0x1d0}, {0x1d4}, {0x1d8}, {0x1e0}, {0x1e4}, {0x1e8}, {0x1f0}, {0x1f4}, {0x1f8}, {0x5a8}, {0x830}, {0x850}, {0x854}, {0x860}}},
++			{"3000", 0x4848b0 - 0x485c78, 0x488498 - 0x4848b0, 0x1e56f3b8, 0x485c4c - 0x485c78, 0x485818 - 0x485c78,
++				{0x27bdff20, 0xffb600c0, 0x27a60040, 0xffb00060}, true, 0x878, true,
++				{{0x12c}, {0x130}, {0x13c}, {0x140}, {0x160}, {0x164}, {0x168}, {0x16c}, {0x170}, {0x174}, {0x184}, {0x188}, {0x18c}, {0x190}, {0x1c0}, {0x1c4}, {0x1c8}, {0x1cc}, {0x1d0}, {0x1d8}, {0x1dc}, {0x1e0}, {0x1e8}, {0x1ec}, {0x1f0}, {0x5a0}, {0x828}, {0x848}, {0x84c}, {0x858}}},
++			{"2100", 0x1041d0 - 0x106668, 0x107978 - 0x1041d0, 0xbb3f1ada, 0x106518 - 0x106668, 0x104fd8 - 0x106668,
++				{0x27bdff30, 0xffb400a0, 0x27a60044, 0x00a0a02d}, false, 0, false,
++				{{0x48, 0x4c}, {-0x1eb0, -0x1eac}, {-0x250, -0x244}, {-0x24c, -0x240}, {0x2d4, 0x31c}, {0x524, 0x530}, {0x520, 0x528}, {0x5bc, 0x5c8}, {0x5b8, 0x5c0}, {0x4dc, 0x4e4}, {-0x23c, -0x214}, {-0x4d8, -0x4d4}, {0x38c, 0x390}, {0x3b4, 0x3b8}, {-0x68, -0x4c}, {0x4a4, 0x4a8}, {-0x20b0, -0x20a4}, {-0x1c88, -0x1c7c}, {-0x2210, -0x2208}, {-0x20cc, -0x1ef0}, {-0x1ee4, -0x1edc}, {-0x21d0, -0x21c0}, {-0x1ef8, -0x1eec}, {-0x1ef4, -0x1ee0}, {-0x21cc, -0x21c4}, {0x64, 0x74}, {0xd18, 0xdc0}, {-0x650, -0x628}, {-0x64c, -0x61c}, {0x4d0, 0x4d4}}},
++			{"2300", 0x3fe530 - 0x4009b0, 0x401cc0 - 0x3fe530, 0xd4c4fe61, 0x400860 - 0x4009b0, 0x3ff338 - 0x4009b0,
++				{0x27bdff30, 0xffb400a0, 0x27a60044, 0x00a0a02d}, false, 0, false,
++				{{0x48, 0x4c}, {-0x1e98, -0x1e94}, {-0x250, -0x244}, {-0x24c, -0x240}, {0x2d4, 0x31c}, {0x524, 0x530}, {0x520, 0x528}, {0x5bc, 0x5c8}, {0x5b8, 0x5c0}, {0x4dc, 0x4e4}, {-0x23c, -0x214}, {-0x4d8, -0x4d4}, {0x38c, 0x390}, {0x3b4, 0x3b8}, {-0x68, -0x4c}, {0x4a4, 0x4a8}, {-0x2098, -0x208c}, {-0x1c70, -0x1c64}, {-0x21f8, -0x21f0}, {-0x20b4, -0x1ed8}, {-0x1ecc, -0x1ec4}, {-0x21b8, -0x21a8}, {-0x1ee0, -0x1ed4}, {-0x1edc, -0x1ec8}, {-0x21b4, -0x21ac}, {0x64, 0x74}, {0xd18, 0xdc0}, {-0x638, -0x610}, {-0x634, -0x604}, {0x4d0, 0x4d4}}},
++		};
++
++		struct Known
++		{
++			const Version* version = nullptr;
++			u32 slice = 0, picture_end = 0, write = 0;
++			u32 notes[NOTES] = {};
++		};
++		Known s_known;
++
++		u32 Ram32(u32 addr)
++		{
++			u32 v;
++			std::memcpy(&v, eeMem->Main + (addr & kRamMask & ~3u), 4);
++			return v;
++		}
++		void SetRam32(u32 addr, u32 v) { std::memcpy(eeMem->Main + (addr & kRamMask & ~3u), &v, 4); }
++
++		// FNV over the words of code, without the jumps' targets outside and without the halves of addresses.
++		u32 Hash(u32 from, u32 size)
++		{
++			u32 h = 2166136261u;
++			u32 address_in = 0; // registers a LUI put the upper half of an address into
++			for (u32 a = from; a < from + size; a += 4)
++			{
++				u32 w = Ram32(a);
++				const u32 op = w >> 26, rs = w >> 21 & 31, rt = w >> 16 & 31;
++				if (op == 2 || op == 3)
++				{
++					const u32 to = (w & 0x3ffffff) << 2;
++					w = (w & 0xfc000000) | (to - from < size ? (to - from) >> 2 : 0x3ffffff);
++				}
++				else if (op == 15)
++				{
++					const u32 upper = w & 0xffff;
++					address_in &= ~(1u << rt);
++					if (upper >= 0x10 && upper < 0x200)
++					{
++						address_in |= 1u << rt;
++						w &= 0xffff0000;
++					}
++				}
++				else if (op >= 8 && op != 16 && op != 17 && op != 18 && op != 28)
++				{
++					if ((address_in >> rs & 1) && op != 12 && op != 14 && op != 10 && op != 11)
++						w &= 0xffff0000;
++				}
++				h = (h ^ w) * 16777619u;
++			}
++			return h;
++		}
++	} // namespace
++
++	static void Forget();
++
++	bool Wants(u32 pc)
++	{
++		if (!(g_bits & (On | Check)) || pc >= Ps2MemSize::MainRam)
++			return false;
++		// Several versions begin alike: the log names one that is not quite there only where no other is.
++		const Version* near = nullptr;
++		u32 near_hash = 0;
++		for (const Version& v : kVersions)
++		{
++			if (Ram32(pc) != v.slice_code[0] || Ram32(pc + 4) != v.slice_code[1] || Ram32(pc + 8) != v.slice_code[2] ||
++				Ram32(pc + 12) != v.slice_code[3] || pc < 0x100000 || pc >= Ps2MemSize::MainRam - 0x10000)
++				continue;
++			const u32 hash = Hash(pc + v.first, v.size);
++			if (hash != v.hash)
++			{
++				near = &v;
++				near_hash = hash;
++				continue;
++			}
++			Console.WriteLn(Color_StrongGreen, "MPEGFAST: found the movie library %s at %08x (%08x)", v.name, pc, hash);
++			s_known = {&v, pc, pc + v.picture_end, pc + v.write, {}};
++			// Compiled anew, maybe after a state was loaded: nothing of before is in memory for sure.
++			Forget();
++			for (u32 i = 0; i < NOTES; i++)
++			{
++				s_known.notes[i] = v.structure ? v.notes[i].upper :
++				                                 (Ram32(pc + v.notes[i].upper) << 16) + static_cast<s16>(Ram32(pc + v.notes[i].lower));
++			}
++			return true;
++		}
++		if (near)
++			Console.WriteLn(Color_StrongGreen, "MPEGFAST: NOT QUITE the movie library %s at %08x (%08x)", near->name, pc, near_hash);
++		return s_known.version && s_known.picture_end == pc && (g_bits & Check);
++	}
++
++
++
++	// --------------------------------------------------------------------------------------------------------------------
++	//  Reading the stream
++	// --------------------------------------------------------------------------------------------------------------------
++
++	namespace
++	{
++		struct Reader
++		{
++			const u8* data;
++			u64 pos; // bits
++			u64 end;
++
++			// 57 good bits, at the top.
++			__fi u64 Peek64() const
++			{
++				u64 v;
++				std::memcpy(&v, data + (pos >> 3), 8);
++				return __builtin_bswap64(v) << (pos & 7);
++			}
++			__fi u32 Peek(u32 n) const { return static_cast<u32>(Peek64() >> (64 - n)); }
++			__fi void Skip(u32 n) { pos += n; }
++			__fi u32 Get(u32 n)
++			{
++				const u32 v = Peek(n);
++				pos += n;
++				return v;
++			}
++			__fi void Align() { pos = (pos + 7) & ~u64{7}; }
++		};
++
++		// The coefficient codes, by their first eight bits. Shorter than four: the long ones, for which the tables of the IPU
++		// are asked. length | run << 8 | level << 16
++		struct Codes
++		{
++			std::array<u32, 256> b14, b15;
++		};
++		constexpr u32 Packed(const DCTtab& t) { return t.len | t.run << 8 | t.level << 16; }
++		constexpr Codes MakeCodes()
++		{
++			Codes c = {};
++			for (u32 i = 4; i < 256; i++)
++			{
++				c.b14[i] = Packed(i >= 64 ? DCT.next[(i >> 4) - 4] : DCT.tab0[i - 4]);
++				c.b15[i] = Packed(DCT.tab0a[i - 4]);
++			}
++			return c;
++		}
++		constexpr Codes kCodes = MakeCodes();
++
++		// A code that starts with six zero bits. 0: there is none.
++		u32 LongCode(u32 code, bool b15)
++		{
++			if (code >= 512)
++				return Packed(b15 ? DCT.tab1a[(code >> 6) - 8] : DCT.tab1[(code >> 6) - 8]);
++			if (code >= 256)
++				return Packed(DCT.tab2[(code >> 4) - 16]);
++			if (code >= 128)
++				return Packed(DCT.tab3[(code >> 3) - 16]);
++			if (code >= 64)
++				return Packed(DCT.tab4[(code >> 2) - 16]);
++			if (code >= 32)
++				return Packed(DCT.tab5[(code >> 1) - 16]);
++			if (code >= 16)
++				return Packed(DCT.tab6[code - 16]);
++			return 0;
++		}
++
++		// ----------------------------------------------------------------------------------------------------------------
++		//  The inverse transform: IDCT_Block_Neon of IPU_MultiISA.cpp, to the bit, without the halves that are zero
++		// ----------------------------------------------------------------------------------------------------------------
++
++		constexpr int W1 = 2841, W2 = 2676, W3 = 2408, W5 = 1609, W6 = 1108, W7 = 565;
++
++		__fi int32x4_t Mul(int32x4_t a, int n) { return vmulq_n_s32(a, n); }
++
++		__fi void Transpose(int16x8_t r[8])
++		{
++			const int16x8_t t0 = vtrn1q_s16(r[0], r[1]), t1 = vtrn2q_s16(r[0], r[1]);
++			const int16x8_t t2 = vtrn1q_s16(r[2], r[3]), t3 = vtrn2q_s16(r[2], r[3]);
++			const int16x8_t t4 = vtrn1q_s16(r[4], r[5]), t5 = vtrn2q_s16(r[4], r[5]);
++			const int16x8_t t6 = vtrn1q_s16(r[6], r[7]), t7 = vtrn2q_s16(r[6], r[7]);
++			const auto s32 = [](int16x8_t v) { return vreinterpretq_s32_s16(v); };
++			const auto s64 = [](int32x4_t v) { return vreinterpretq_s64_s32(v); };
++			const auto s16 = [](int64x2_t v) { return vreinterpretq_s16_s64(v); };
++			const int32x4_t u0 = vtrn1q_s32(s32(t0), s32(t2)), u2 = vtrn2q_s32(s32(t0), s32(t2));
++			const int32x4_t u1 = vtrn1q_s32(s32(t1), s32(t3)), u3 = vtrn2q_s32(s32(t1), s32(t3));
++			const int32x4_t u4 = vtrn1q_s32(s32(t4), s32(t6)), u6 = vtrn2q_s32(s32(t4), s32(t6));
++			const int32x4_t u5 = vtrn1q_s32(s32(t5), s32(t7)), u7 = vtrn2q_s32(s32(t5), s32(t7));
++			r[0] = s16(vtrn1q_s64(s64(u0), s64(u4)));
++			r[4] = s16(vtrn2q_s64(s64(u0), s64(u4)));
++			r[1] = s16(vtrn1q_s64(s64(u1), s64(u5)));
++			r[5] = s16(vtrn2q_s64(s64(u1), s64(u5)));
++			r[2] = s16(vtrn1q_s64(s64(u2), s64(u6)));
++			r[6] = s16(vtrn2q_s64(s64(u2), s64(u6)));
++			r[3] = s16(vtrn1q_s64(s64(u3), s64(u7)));
++			r[7] = s16(vtrn2q_s64(s64(u3), s64(u7)));
++		}
++
++		// Four lanes of a pass.
++		template <bool Row>
++		__fi void PassHalf(const int16x4_t x[8], int32x4_t out[8])
++		{
++			const int32x4_t d0 = vaddq_s32(vshll_n_s16(x[0], 11), vdupq_n_s32(Row ? 128 : 65536));
++			const int32x4_t d2 = vshll_n_s16(x[2], 11);
++			const int32x4_t e0 = vaddq_s32(d0, d2), e1 = vsubq_s32(d0, d2);
++			const int32x4_t tmp0 = Mul(vaddl_s16(x[3], x[1]), W6);
++			const int32x4_t e2 = vmlal_n_s16(tmp0, x[1], W2 - W6);
++			const int32x4_t e3 = vmlsl_n_s16(tmp0, x[3], W2 + W6);
++			const int32x4_t a0 = vaddq_s32(e0, e2), a1 = vaddq_s32(e1, e3), a2 = vsubq_s32(e1, e3), a3 = vsubq_s32(e0, e2);
++
++			const int32x4_t tmp1 = Mul(vaddl_s16(x[7], x[4]), W7);
++			const int32x4_t t0 = vmlal_n_s16(tmp1, x[4], W1 - W7);
++			const int32x4_t t1 = vmlsl_n_s16(tmp1, x[7], W1 + W7);
++			const int32x4_t tmp2 = Mul(vaddl_s16(x[5], x[6]), W3);
++			const int32x4_t t2 = vmlsl_n_s16(tmp2, x[6], W3 - W5);
++			const int32x4_t t3 = vmlsl_n_s16(tmp2, x[5], W5 + W3);
++			const int32x4_t b0 = vaddq_s32(t0, t2), b3 = vaddq_s32(t1, t3);
++			int32x4_t b1, b2;
++			if constexpr (Row)
++			{
++				const int32x4_t u0 = vsubq_s32(t0, t2), u1 = vsubq_s32(t1, t3);
++				b1 = vshrq_n_s32(Mul(vaddq_s32(u0, u1), 181), 8);
++				b2 = vshrq_n_s32(Mul(vsubq_s32(u0, u1), 181), 8);
++			}
++			else
++			{
++				const int32x4_t u0 = vshrq_n_s32(vsubq_s32(t0, t2), 8), u1 = vshrq_n_s32(vsubq_s32(t1, t3), 8);
++				b1 = Mul(vaddq_s32(u0, u1), 181);
++				b2 = Mul(vsubq_s32(u0, u1), 181);
++			}
++			out[0] = vaddq_s32(a0, b0);
++			out[1] = vaddq_s32(a1, b1);
++			out[2] = vaddq_s32(a2, b2);
++			out[3] = vaddq_s32(a3, b3);
++			out[4] = vsubq_s32(a3, b3);
++			out[5] = vsubq_s32(a2, b2);
++			out[6] = vsubq_s32(a1, b1);
++			out[7] = vsubq_s32(a0, b0);
++		}
++
++		// `rows`: which of the eight rows hold anything.
++		__fi void Idct(const s16* block, u32 rows, int16x8_t r[8])
++		{
++			for (int i = 0; i < 8; i++)
++				r[i] = vld1q_s16(block + 8 * i);
++			Transpose(r);
++
++			int16x4_t half[8];
++			int32x4_t out[2][8];
++			if (rows & 0x0f)
++			{
++				for (int i = 0; i < 8; i++)
++					half[i] = vget_low_s16(r[i]);
++				PassHalf<true>(half, out[0]);
++			}
++			if (rows & 0xf0)
++			{
++				for (int i = 0; i < 8; i++)
++					half[i] = vget_high_s16(r[i]);
++				PassHalf<true>(half, out[1]);
++			}
++			for (int i = 0; i < 8; i++)
++			{
++				const int16x4_t lo = (rows & 0x0f) ? vshrn_n_s32(out[0][i], 8) : vdup_n_s16(0);
++				const int16x4_t hi = (rows & 0xf0) ? vshrn_n_s32(out[1][i], 8) : vdup_n_s16(0);
++				r[i] = vcombine_s16(lo, hi);
++			}
++			Transpose(r);
++
++			for (int i = 0; i < 8; i++)
++				half[i] = vget_low_s16(r[i]);
++			PassHalf<false>(half, out[0]);
++			for (int i = 0; i < 8; i++)
++				half[i] = vget_high_s16(r[i]);
++			PassHalf<false>(half, out[1]);
++			// >> 17, then the lower half
++			for (int i = 0; i < 8; i++)
++				r[i] = vcombine_s16(vshrn_n_s32(vshrq_n_s32(out[0][i], 1), 16), vshrn_n_s32(vshrq_n_s32(out[1][i], 1), 16));
++		}
++
++		// ----------------------------------------------------------------------------------------------------------------
++		//  A picture
++		// ----------------------------------------------------------------------------------------------------------------
++
++		enum : u32
++		{
++			INTRA = 1,
++			PATTERN = 2,
++			BACKWARD = 4,
++			FORWARD = 8,
++			QUANT = 16,
++		};
++
++		// What a picture used, to see what has been compared with the game's own code.
++		enum : u32
++		{
++			U_FIELDS = 1, // field pictures
++			U_FIELD_MOTION = 2,
++			U_16X8 = 4,
++			U_DUAL = 8,
++			U_SKIPPED_P = 16,
++			U_SKIPPED_B = 32,
++			U_FIELD_DCT = 64,
++			U_CONCEALMENT = 128,
++			U_MPEG1 = 256,
++			U_BACKWARD = 512,
++			U_BOTH = 1024,
++			U_FORWARD = 2048,
++			U_NO_VECTOR = 4096, // P, coded, without a vector
++			U_B15 = 8192,
++			U_ALTERNATE = 16384,
++			U_NONLINEAR = 32768,
++		};
++		u32 s_used, s_used_all, s_used_wrong;
++
++		// Pixels to predict from: macroblocks in columns.
++		struct Source
++		{
++			u32 addr = 0;
++			s32 height = 0;
++		};
++
++		struct Picture
++		{
++			Reader in;
++			s32 mb_width, total;
++			u32 type, structure;
++			bool mpeg2, top_first, frame_only, concealment, second_field;
++			s32 bits[2][2]; // of a motion vector's residual, [direction][x, y]
++			bool full[2];
++
++			bool mpeg1_stream, linear_scale, b15; // for the IPU
++			u32 dc_shift, dc_start;
++			const u8* scan;
++			const u8* intra_matrix;
++			const u8* other_matrix;
++
++			Source ref[2]; // frame pictures: [direction]
++			Source field[4]; // field pictures: [direction][top, bottom]
++			Source to;
++			u8* out; // where `to` is, or a place aside
++
++			// State within a slice
++			s32 pmv[2][2][2]; // [vector][direction][x, y]
++			u32 select[2][2]; // [vector][direction]
++			s32 dmv[2];
++			s32 dc[3];
++			u32 modes, motion;
++			u32 quantiser;
++			u32 cbp;
++			bool dc_reset;
++
++			bool failed;
++
++			// What is known at the end of the last whole slice, or of the picture
++			struct Place
++			{
++				u64 pos;
++				s32 mb; // the last one made
++				u32 quantiser, cbp;
++				bool dc_reset, at_code; // at_code: the IPU found the start code by itself
++			} good;
++			s32 waiting; // the macroblock the library has made and not yet written, by its notes; -1: the picture starts here
++			s32 made; // macroblocks up to there
++			s32 made_now;
++
++			alignas(16) s16 block[64];
++		};
++
++		__fi s32 Saturate(s32 v) { return static_cast<u32>(v + 2048) > 4095 ? (v >> 31) ^ 2047 : v; }
++
++		// Coefficients of a block from `i` on into p.block; returns the rows used. The arithmetic is that of get_intra_block and
++		// get_non_intra_block.
++		template <bool Intra>
++		u32 Coefficients(Picture& p, u32 i, s32 scale)
++		{
++			const u8* const scan = p.scan;
++			const u8* const matrix = Intra ? p.intra_matrix : p.other_matrix;
++			const std::array<u32, 256>& codes = (Intra && p.b15) ? kCodes.b15 : kCodes.b14;
++			const bool b15 = Intra && p.b15;
++			const bool mpeg1 = p.mpeg1_stream;
++			u32 rows = 0;
++			Reader in = p.in;
++
++			if constexpr (!Intra)
++			{
++				// The first code of a block is never its end, so 1s is short for 0/1.
++				const u64 first = in.Peek64();
++				if (first >> 63)
++				{
++					s32 v = (3 * scale * matrix[0]) >> 5;
++					if (first >> 62 & 1)
++						v = -v;
++					p.block[scan[0]] = static_cast<s16>(Saturate(v));
++					rows |= 1u << (scan[0] >> 3);
++					in.Skip(2);
++					i = 1;
++				}
++			}
++
++			for (;; i++)
++			{
++				const u64 w = in.Peek64();
++				u32 code = codes[w >> 56];
++				if (code == 0) [[unlikely]]
++				{
++					code = LongCode(static_cast<u32>(w >> 48), b15);
++					if (code == 0)
++					{
++						p.failed = true; // the IPU ends the block here without a word
++						return rows;
++					}
++				}
++				const u32 length = code & 0xff, run = code >> 8 & 0xff;
++				if (run < 64) [[likely]]
++				{
++					i += run;
++					if (i >= 64) [[unlikely]]
++					{
++						p.failed = true;
++						return rows;
++					}
++					const s32 level = static_cast<s32>(code >> 16);
++					s32 v = Intra ? (level * scale * matrix[i]) >> 4 : ((2 * level + 1) * scale * matrix[i]) >> 5;
++					if (Intra && mpeg1)
++						v = (v - 1) | 1;
++					const s32 sign = -static_cast<s32>(w >> (63 - length) & 1);
++					v = Saturate((v ^ sign) - sign);
++					const u32 at = scan[i];
++					p.block[at] = static_cast<s16>(v);
++					rows |= 1u << (at >> 3);
++					in.Skip(length + 1);
++				}
++				else if (run == 64)
++				{
++					in.Skip(length);
++					break;
++				}
++				else
++				{
++					// escape: six bits of run, then the level
++					i += static_cast<u32>(w >> (64 - length - 6)) & 63;
++					if (i >= 64) [[unlikely]]
++					{
++						p.failed = true;
++						return rows;
++					}
++					const u64 rest = w << (length + 6);
++					s32 v;
++					u32 took;
++					if (!mpeg1)
++					{
++						const s32 level = static_cast<s32>(static_cast<s64>(rest) >> 52);
++						v = Intra ? (level * scale * matrix[i]) >> 4 :
++									((2 * (level + (level >> 31)) + 1) * scale * matrix[i]) >> 5;
++						took = 12;
++					}
++					else
++					{
++						s32 level = static_cast<s32>(static_cast<s64>(rest) >> 56);
++						took = 8;
++						if (!(level & 0x7f))
++						{
++							level = static_cast<s32>(rest << 8 >> 56) + 2 * level;
++							took = 16;
++						}
++						v = Intra ? (level * scale * matrix[i]) >> 4 :
++									((2 * (level + (level >> 31)) + 1) * scale * matrix[i]) / 32;
++						v = (v + ~(v >> 31)) | 1;
++					}
++					const u32 at = scan[i];
++					p.block[at] = static_cast<s16>(Saturate(v));
++					rows |= 1u << (at >> 3);
++					in.Skip(length + 6 + took);
++				}
++			}
++			p.in = in;
++			return rows;
++		}
++
++		s32 DcDifference(Reader& in, bool luma)
++		{
++			const u32 code = in.Peek(10);
++			const DCtab& t = luma ? (code >> 5 < 31 ? DCtable.lum0[code >> 5] : DCtable.lum1[(code >> 1) - 0x1f0]) :
++									(code >> 5 < 31 ? DCtable.chrom0[code >> 5] : DCtable.chrom1[code - 0x3e0]);
++			in.Skip(t.len);
++			if (!t.size)
++				return 0;
++			s32 d = static_cast<s32>(in.Get(t.size));
++			if (!(d & (1 << (t.size - 1))))
++				d -= (1 << t.size) - 1;
++			return d;
++		}
++
++		__fi void ClearBlock(Picture& p)
++		{
++			const int16x8_t zero = vdupq_n_s16(0);
++			for (int i = 0; i < 64; i += 8)
++				vst1q_s16(p.block + i, zero);
++		}
++
++		// `step`: from a line to the next in the macroblock, bytes.
++		void IntraBlock(Picture& p, int component, u8* to, u32 step, s32 scale)
++		{
++			p.dc[component] += DcDifference(p.in, component == 0);
++			// the IPU keeps it, and what it makes of it, in 16 bits
++			p.dc[component] = static_cast<s16>(p.dc[component]);
++			const s16 dc = static_cast<s16>(p.dc[component] << p.dc_shift);
++			p.block[0] = dc;
++			const u32 rows = Coefficients<true>(p, 1, scale);
++			if (!rows)
++			{
++				p.block[0] = 0;
++				const s32 v = static_cast<s16>((static_cast<s16>(static_cast<u16>(dc << 3)) * 2048 + 65536) >> 17);
++				const uint8x8_t all = vdup_n_u8(static_cast<u8>(std::clamp(v, 0, 255)));
++				for (int i = 0; i < 8; i++, to += step)
++					vst1_u8(to, all);
++				return;
++			}
++			int16x8_t r[8];
++			Idct(p.block, rows | 1, r);
++			ClearBlock(p);
++			for (int i = 0; i < 8; i++, to += step)
++				vst1_u8(to, vqmovun_s16(r[i]));
++		}
++
++		void OtherBlock(Picture& p, u8* to, u32 step, s32 scale)
++		{
++			const u32 rows = Coefficients<false>(p, 0, scale);
++			int16x8_t r[8];
++			Idct(p.block, rows, r);
++			ClearBlock(p);
++			for (int i = 0; i < 8; i++, to += step)
++				vst1_u8(to, vqmovun_s16(vaddq_s16(r[i], vreinterpretq_s16_u16(vmovl_u8(vld1_u8(to))))));
++		}
++
++		// ----------------------------------------------------------------------------------------------------------------
++		//  Prediction
++		// ----------------------------------------------------------------------------------------------------------------
++
++		alignas(16) constexpr u8 kCount[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
++
++		// 16 pixels a line for Y (N = 16), 8 for Cb and Cr. `from`: the source's first macroblock, `plane`: the component in one.
++		template <int N>
++		struct Lines
++		{
++			const u8* base;
++			ptrdiff_t next; // the macroblock to the right
++			s32 row; // line within the picture
++			s32 step;
++			uint8x16_t at, at1;
++			bool aside, half;
++
++			__fi const u8* Address() const { return base + (row >> (N == 16 ? 4 : 3)) * static_cast<s32>(kMbSize) + (row & (N - 1)) * N; }
++
++			// Pixels, and with `half` the ones to their right.
++			__fi void Load(uint8x16_t& a, uint8x16_t& b)
++			{
++				const u8* const q = Address();
++				row += step;
++				if constexpr (N == 16)
++				{
++					if (!aside)
++					{
++						a = vld1q_u8(q);
++						return;
++					}
++					const uint8x16x2_t two = {vld1q_u8(q), vld1q_u8(q + next)};
++					a = vqtbl2q_u8(two, at);
++					if (half)
++						b = vqtbl2q_u8(two, at1);
++				}
++				else
++				{
++					if (!aside)
++					{
++						a = vcombine_u8(vld1_u8(q), vdup_n_u8(0));
++						return;
++					}
++					const uint8x16_t two = vcombine_u8(vld1_u8(q), vld1_u8(q + next));
++					a = vqtbl1q_u8(two, at);
++					if (half)
++						b = vqtbl1q_u8(two, at1);
++				}
++			}
++		};
++
++		template <int N>
++		__fi void Put(u8* to, uint8x16_t v, bool average)
++		{
++			if constexpr (N == 16)
++				vst1q_u8(to, average ? vrhaddq_u8(v, vld1q_u8(to)) : v);
++			else
++				vst1_u8(to, average ? vrhadd_u8(vget_low_u8(v), vld1_u8(to)) : vget_low_u8(v));
++		}
++
++		template <int N>
++		void PredictPlane(u8* to, u32 to_step, const u8* source, s32 height, u32 plane, s32 x, s32 y, s32 step, s32 lines, bool half_x,
++			bool half_y, bool average)
++		{
++			constexpr s32 shift = N == 16 ? 4 : 3;
++			Lines<N> l;
++			l.base = source + static_cast<ptrdiff_t>(x >> shift) * height * static_cast<s32>(kMbSize) + plane;
++			l.next = static_cast<ptrdiff_t>(height) * static_cast<s32>(kMbSize);
++			l.row = y;
++			l.step = step;
++			l.at = vaddq_u8(vld1q_u8(kCount), vdupq_n_u8(static_cast<u8>(x & (N - 1))));
++			l.at1 = vaddq_u8(l.at, vdupq_n_u8(1));
++			l.half = half_x;
++			l.aside = half_x || (x & (N - 1));
++
++			uint8x16_t a = vdupq_n_u8(0), b = a;
++			if (!half_x && !half_y)
++			{
++				for (s32 i = 0; i < lines; i++, to += to_step)
++				{
++					l.Load(a, b);
++					Put<N>(to, a, average);
++				}
++			}
++			else if (!half_y)
++			{
++				for (s32 i = 0; i < lines; i++, to += to_step)
++				{
++					l.Load(a, b);
++					Put<N>(to, vrhaddq_u8(a, b), average);
++				}
++			}
++			else if (!half_x)
++			{
++				l.Load(a, b);
++				for (s32 i = 0; i < lines; i++, to += to_step)
++				{
++					uint8x16_t c = a;
++					l.Load(c, b);
++					Put<N>(to, vrhaddq_u8(a, c), average);
++					a = c;
++				}
++			}
++			else
++			{
++				l.Load(a, b);
++				uint16x8_t lo = vaddl_u8(vget_low_u8(a), vget_low_u8(b)), hi = vaddl_high_u8(a, b);
++				uint16x8_t round = vdupq_n_u16(2);
++				const uint16x8_t round_next = vdupq_n_u16((N == 16 && average && s_known.version->loses_rounding) ? 1 : 2);
++				for (s32 i = 0; i < lines; i++, to += to_step, round = round_next)
++				{
++					l.Load(a, b);
++					const uint16x8_t lo2 = vaddl_u8(vget_low_u8(a), vget_low_u8(b));
++					uint8x16_t v;
++					if constexpr (N == 16)
++					{
++						const uint16x8_t hi2 = vaddl_high_u8(a, b);
++						v = vshrn_high_n_u16(vshrn_n_u16(vaddq_u16(vaddq_u16(lo, lo2), round), 2), vaddq_u16(vaddq_u16(hi, hi2), round), 2);
++						hi = hi2;
++					}
++					else
++					{
++						v = vcombine_u8(vshrn_n_u16(vaddq_u16(vaddq_u16(lo, lo2), round), 2), vdup_n_u8(0));
++					}
++					Put<N>(to, v, average);
++					lo = lo2;
++				}
++			}
++		}
++
++		// A prediction of 16 x `lines`. In a frame picture's field prediction (`fields`) every second line, of the field `from_field`
++		// into `to_field`; `y0`: the first line in the macroblock.
++		void Predict(Picture& p, const Source& from, u8* to, s32 bx, s32 by, s32 mvx, s32 mvy, bool fields, s32 from_field, s32 to_field,
++			s32 y0, s32 lines, bool average)
++		{
++			const s32 il = fields ? 1 : 0;
++			const s32 x = (mvx >> 1) + bx;
++			const s32 y = ((mvy >> 1) << il) + by + y0 + from_field;
++			const s32 cx = mvx / 2, cy = mvy / 2;
++
++			// All of what is read has to be memory. The macroblocks left, right and below count too: half pixels.
++			const s64 first = (static_cast<s64>(x >> 4) * from.height + (y >> 4) - 1) * kMbSize + from.addr;
++			const s64 last = first + (static_cast<s64>(from.height) * 2 + 5) * kMbSize;
++			if (first < 0 || last > Ps2MemSize::MainRam) [[unlikely]]
++			{
++				p.failed = true;
++				return;
++			}
++
++			const u8* const source = eeMem->Main + from.addr;
++			PredictPlane<16>(to + (to_field + y0) * 16, 16u << il, source, from.height, 0, x, y, 1 << il, lines, mvx & 1, mvy & 1, average);
++			const s32 chroma_x = (cx >> 1) + bx / 2;
++			const s32 chroma_y = ((cy >> 1) << il) + by / 2 + y0 / 2 + from_field;
++			u8* const to_chroma = to + 0x100 + (to_field + y0 / 2) * 8;
++			PredictPlane<8>(to_chroma, 8u << il, source, from.height, 0x100, chroma_x, chroma_y, 1 << il, lines / 2, cx & 1, cy & 1, average);
++			PredictPlane<8>(to_chroma + 0x40, 8u << il, source, from.height, 0x140, chroma_x, chroma_y, 1 << il, lines / 2, cx & 1, cy & 1,
++				average);
++		}
++
++		__fi s32 HalfUp(s32 v) { return (v + (v > 0)) >> 1; }
++
++		// Dual prime: the vectors to the fields of the other parity.
++		void DualPrime(const Picture& p, s32 v[2][2], s32 mvx, s32 mvy)
++		{
++			if (p.structure == 3)
++			{
++				const s32 near = p.top_first ? 0 : 1;
++				v[near][0] = HalfUp(mvx) + p.dmv[0];
++				v[near][1] = HalfUp(mvy) + p.dmv[1];
++				v[1 - near][0] = HalfUp(3 * mvx) + p.dmv[0];
++				v[1 - near][1] = HalfUp(3 * mvy) + p.dmv[1];
++				// (3 v + (v > 0)) >> 1: the sign of 3 v is that of v
++				v[0][1] -= 1;
++				v[1][1] += 1;
++			}
++			else
++			{
++				v[0][0] = HalfUp(mvx) + p.dmv[0];
++				v[0][1] = HalfUp(mvy) + p.dmv[1] + (p.structure == 1 ? -1 : 1);
++			}
++		}
++
++		void PredictMacroblock(Picture& p, u8* to, s32 mbx, s32 mby)
++		{
++			const s32 bx = mbx * 16, by = mby * 16;
++			const auto& mv = p.pmv;
++			bool average = false;
++			const bool forward = p.modes & FORWARD;
++
++			if (forward || p.type == P_TYPE)
++			{
++				average = true;
++				if (p.structure == 3)
++				{
++					if (p.motion == 2 || !forward)
++					{
++						Predict(p, p.ref[0], to, bx, by, mv[0][0][0], mv[0][0][1], false, 0, 0, 0, 16, false);
++					}
++					else if (p.motion == 1)
++					{
++						Predict(p, p.ref[0], to, bx, by, mv[0][0][0], mv[0][0][1] >> 1, true, p.select[0][0], 0, 0, 8, false);
++						Predict(p, p.ref[0], to, bx, by, mv[1][0][0], mv[1][0][1] >> 1, true, p.select[1][0], 1, 0, 8, false);
++					}
++					else if (p.motion == 3 && (g_bits & Check))
++					{
++						s32 v[2][2];
++						const s32 x = mv[0][0][0], y = mv[0][0][1] >> 1;
++						DualPrime(p, v, x, y);
++						Predict(p, p.ref[0], to, bx, by, x, y, true, 0, 0, 0, 8, false);
++						Predict(p, p.ref[0], to, bx, by, v[0][0], v[0][1], true, 1, 0, 0, 8, true);
++						Predict(p, p.ref[0], to, bx, by, x, y, true, 1, 1, 0, 8, false);
++						Predict(p, p.ref[0], to, bx, by, v[1][0], v[1][1], true, 0, 1, 0, 8, true);
++					}
++					else
++					{
++						p.failed = true;
++					}
++				}
++				else
++				{
++					const u32 bottom = p.structure == 2;
++					// The second field of a P picture may use the first.
++					const auto source = [&](u32 field) -> const Source& {
++						return p.field[field + ((p.type == P_TYPE && p.second_field && bottom != field) ? 2 : 0)];
++					};
++					if (p.motion == 1 || !forward)
++					{
++						Predict(p, source(p.select[0][0]), to, bx, by, mv[0][0][0], mv[0][0][1], false, 0, 0, 0, 16, false);
++					}
++					else if (p.motion == 2)
++					{
++						Predict(p, source(p.select[0][0]), to, bx, by, mv[0][0][0], mv[0][0][1], false, 0, 0, 0, 8, false);
++						Predict(p, source(p.select[1][0]), to, bx, by, mv[1][0][0], mv[1][0][1], false, 0, 0, 8, 8, false);
++					}
++					else if (p.motion == 3)
++					{
++						s32 v[2][2];
++						DualPrime(p, v, mv[0][0][0], mv[0][0][1]);
++						Predict(p, p.field[bottom], to, bx, by, mv[0][0][0], mv[0][0][1], false, 0, 0, 0, 16, false);
++						Predict(p, p.field[(p.second_field ? 2 : 0) + (bottom ? 0 : 1)], to, bx, by, v[0][0], v[0][1], false, 0, 0, 0, 16, true);
++					}
++					else
++					{
++						p.failed = true;
++					}
++				}
++			}
++
++			if (!(p.modes & BACKWARD))
++				return;
++			if (p.structure == 3)
++			{
++				if (p.motion == 2)
++				{
++					Predict(p, p.ref[1], to, bx, by, mv[0][1][0], mv[0][1][1], false, 0, 0, 0, 16, average);
++				}
++				else
++				{
++					Predict(p, p.ref[1], to, bx, by, mv[0][1][0], mv[0][1][1] >> 1, true, p.select[0][1], 0, 0, 8, average);
++					Predict(p, p.ref[1], to, bx, by, mv[1][1][0], mv[1][1][1] >> 1, true, p.select[1][1], 1, 0, 8, average);
++				}
++			}
++			else if (p.motion == 1)
++			{
++				Predict(p, p.field[2 + p.select[0][1]], to, bx, by, mv[0][1][0], mv[0][1][1], false, 0, 0, 0, 16, average);
++			}
++			else if (p.motion == 2)
++			{
++				Predict(p, p.field[2 + p.select[0][1]], to, bx, by, mv[0][1][0], mv[0][1][1], false, 0, 0, 0, 8, average);
++				Predict(p, p.field[2 + p.select[1][1]], to, bx, by, mv[1][1][0], mv[1][1][1], false, 0, 0, 8, 8, average);
++			}
++			else
++			{
++				p.failed = true;
++			}
++		}
++
++		// ----------------------------------------------------------------------------------------------------------------
++		//  Macroblocks and slices
++		// ----------------------------------------------------------------------------------------------------------------
++
++		// One component of a vector: its code and residual (functions 1061b0 and 105f88 of the library).
++		void VectorComponent(Picture& p, s32& value, s32 bits, bool full)
++		{
++			s32 code = 0;
++			const u32 w = p.in.Peek(10);
++			if (w & 0x200)
++			{
++				p.in.Skip(1);
++			}
++			else
++			{
++				const MVtab& t = (w >= 0x40 || w >> 4 == 3) ? MV_4[w >> 6] : MV_10[w];
++				p.in.Skip(t.len);
++				code = t.delta + 1;
++				if (p.in.Get(1))
++					code = -code;
++			}
++			const s32 residual = (bits != 0 && code != 0) ? static_cast<s32>(p.in.Get(bits)) : 0;
++			const s32 limit = 16 << bits;
++			s32 v = full ? value >> 1 : value;
++			if (code > 0)
++			{
++				v += ((code - 1) << bits) + residual + 1;
++				if (v >= limit)
++					v -= limit * 2;
++			}
++			else if (code < 0)
++			{
++				v -= ((-code - 1) << bits) + residual + 1;
++				if (v < -limit)
++					v += limit * 2;
++			}
++			value = full ? v * 2 : v;
++		}
++
++		s32 DualPrimeStep(Picture& p)
++		{
++			const DMVtab& t = DMV_2[p.in.Peek(2)];
++			p.in.Skip(t.len);
++			return t.dmv;
++		}
++
++		void Vector(Picture& p, s32* v, s32 direction, bool dual, bool in_frame, bool full)
++		{
++			VectorComponent(p, v[0], p.bits[direction][0], full);
++			if (dual)
++				p.dmv[0] = DualPrimeStep(p);
++			if (in_frame)
++				v[1] >>= 1;
++			VectorComponent(p, v[1], p.bits[direction][1], full);
++			if (in_frame)
++				v[1] *= 2;
++			if (dual)
++				p.dmv[1] = DualPrimeStep(p);
++		}
++
++		// MPEG-2's (function 106010).
++		void Vectors(Picture& p, s32 direction, u32 count, bool frame_format, bool dual, bool in_frame)
++		{
++			if (count == 1)
++			{
++				if (!frame_format && !dual)
++					p.select[0][direction] = p.select[1][direction] = p.in.Get(1);
++				Vector(p, p.pmv[0][direction], direction, dual, in_frame, false);
++				p.pmv[1][direction][0] = p.pmv[0][direction][0];
++				p.pmv[1][direction][1] = p.pmv[0][direction][1];
++			}
++			else
++			{
++				for (u32 i = 0; i < 2; i++)
++				{
++					p.select[i][direction] = p.in.Get(1);
++					Vector(p, p.pmv[i][direction], direction, dual, in_frame, false);
++				}
++			}
++		}
++
++		void Residue(Picture& p, u8* to, bool field_dct)
++		{
++			const s32 scale = p.linear_scale ? static_cast<s32>(p.quantiser * 2) : non_linear_quantizer_scale[p.quantiser];
++			const u32 second = field_dct ? 16 : 128;
++			const u32 step = field_dct ? 32 : 16;
++			if (p.modes & INTRA)
++			{
++				if (p.dc_reset)
++					p.dc[0] = p.dc[1] = p.dc[2] = static_cast<s32>(p.dc_start);
++				p.cbp = 0x3f;
++				IntraBlock(p, 0, to, step, scale);
++				IntraBlock(p, 0, to + 8, step, scale);
++				IntraBlock(p, 0, to + second, step, scale);
++				IntraBlock(p, 0, to + second + 8, step, scale);
++				IntraBlock(p, 1, to + 0x100, 8, scale);
++				IntraBlock(p, 2, to + 0x140, 8, scale);
++			}
++			else
++			{
++				if (p.dc_reset)
++					p.dc[0] = p.dc[1] = p.dc[2] = static_cast<s32>(p.dc_start);
++				const u32 code = p.in.Peek(9);
++				const CBPtab& t = code >= 0x40 ? CBP_7[(code >> 2) - 16] : CBP_9[code];
++				if (!t.len)
++				{
++					p.failed = true;
++					return;
++				}
++				p.in.Skip(t.len);
++				p.cbp = t.cbp;
++				if (t.cbp & 0x20)
++					OtherBlock(p, to, step, scale);
++				if (t.cbp & 0x10)
++					OtherBlock(p, to + 8, step, scale);
++				if (t.cbp & 0x08)
++					OtherBlock(p, to + second, step, scale);
++				if (t.cbp & 0x04)
++					OtherBlock(p, to + second + 8, step, scale);
++				if (t.cbp & 0x02)
++					OtherBlock(p, to + 0x100, 8, scale);
++				if (t.cbp & 0x01)
++					OtherBlock(p, to + 0x140, 8, scale);
++			}
++		}
++
++		// A macroblock that is in the stream (function 105ae0), and one that is not (105a20).
++		void Macroblock(Picture& p, u8* to, s32 mbx, s32 mby, bool skipped)
++		{
++			if (skipped)
++			{
++				if (p.type == I_TYPE)
++				{
++					p.failed = true;
++					return;
++				}
++				p.dc_reset = true;
++				s_used |= p.type == P_TYPE ? U_SKIPPED_P : U_SKIPPED_B;
++				if (p.type == P_TYPE)
++					p.pmv[0][0][0] = p.pmv[0][0][1] = p.pmv[1][0][0] = p.pmv[1][0][1] = 0;
++				if (p.structure == 3)
++				{
++					p.motion = 2;
++				}
++				else
++				{
++					p.motion = 1;
++					p.select[0][0] = p.select[0][1] = p.structure == 2;
++				}
++				p.modes &= ~static_cast<u32>(INTRA);
++				PredictMacroblock(p, to, mbx, mby);
++				return;
++			}
++
++			const u32 w = p.in.Peek(6);
++			const MBtab* t;
++			switch (p.type)
++			{
++				case I_TYPE:
++					t = &MB_I[w >> 5];
++					if (w < 16)
++						p.failed = true;
++					break;
++				case P_TYPE:
++					t = &MB_P[w >> 1];
++					if (w < 1)
++						p.failed = true;
++					break;
++				default:
++					t = &MB_B[w];
++					if (w < 1)
++						p.failed = true;
++					break;
++			}
++			if (p.failed)
++				return;
++			p.in.Skip(t->len);
++			u32 modes = t->modes;
++			p.modes = modes;
++
++			const bool frame = p.structure == 3;
++			if (modes & (FORWARD | BACKWARD))
++				p.motion = (frame && p.frame_only) ? 2 : p.in.Get(2);
++			else if ((modes & INTRA) && p.concealment)
++				p.motion = frame ? 2 : 1;
++
++			const u32 count = frame ? (p.motion == 1 ? 2 : 1) : (p.motion == 2 ? 2 : 1);
++			const bool frame_format = frame && p.motion == 2;
++			const bool dual = p.motion == 3;
++			const bool in_frame = !frame_format && frame;
++			if ((modes & (FORWARD | BACKWARD)) && p.motion == 3)
++				s_used |= U_DUAL;
++			else if ((modes & (FORWARD | BACKWARD)) && count == 2)
++				s_used |= frame ? U_FIELD_MOTION : U_16X8;
++			s_used |= (modes & (FORWARD | BACKWARD)) == (FORWARD | BACKWARD) ? U_BOTH : (modes & FORWARD) ? U_FORWARD : (modes & BACKWARD) ? U_BACKWARD :
++																			  (modes & INTRA)                                     ? 0 : U_NO_VECTOR;
++			const bool field_dct = frame && !p.frame_only && (modes & (INTRA | PATTERN)) && p.in.Get(1);
++
++			if (field_dct)
++				s_used |= U_FIELD_DCT;
++
++			if (modes & QUANT)
++				p.quantiser = p.in.Get(5);
++
++			if ((modes & FORWARD) || ((modes & INTRA) && p.concealment))
++			{
++				if (p.mpeg2)
++					Vectors(p, 0, count, frame_format, dual, in_frame);
++				else
++					Vector(p, p.pmv[0][0], 0, false, false, p.full[0]);
++			}
++			if (modes & BACKWARD)
++			{
++				if (p.mpeg2)
++					Vectors(p, 1, count, frame_format, false, in_frame);
++				else
++					Vector(p, p.pmv[0][1], 1, false, false, p.full[1]);
++			}
++			if ((modes & INTRA) && p.concealment)
++				p.in.Skip(1);
++
++			if (!(modes & INTRA))
++			{
++				if (p.type == P_TYPE && !(modes & FORWARD))
++				{
++					p.pmv[0][0][0] = p.pmv[0][0][1] = p.pmv[1][0][0] = p.pmv[1][0][1] = 0;
++					p.motion = frame ? 2 : 1;
++					if (!frame)
++						p.select[0][0] = p.structure == 2;
++				}
++				PredictMacroblock(p, to, mbx, mby);
++			}
++			if (modes & (INTRA | PATTERN))
++				Residue(p, to, field_dct);
++			p.dc_reset = !(modes & INTRA);
++			if ((modes & INTRA) && !p.concealment)
++				std::memset(p.pmv, 0, sizeof(p.pmv));
++		}
++
++		// macroblock_address_increment with its escapes; 0: not one.
++		s32 Increment(Picture& p)
++		{
++			s32 n = 0;
++			for (;;)
++			{
++				const u32 w = p.in.Peek(11);
++				if (w >= 24)
++				{
++					const MBAtab& t = w >= 128 ? MBA.mba5[(w >> 6) - 2] : MBA.mba11[w - 24];
++					p.in.Skip(t.len);
++					return n + t.mba + 1;
++				}
++				if (w == 8)
++				{
++					p.in.Skip(11);
++					n += 33;
++				}
++				else if (w == 15 && p.mpeg1_stream && !p.mpeg2)
++				{
++					p.in.Skip(11);
++				}
++				else
++				{
++					return 0;
++				}
++				if (p.in.pos >= p.in.end)
++					return 0;
++			}
++		}
++
++		// What the IPU does when a block of eight zero bits follows a coded macroblock: on to the next start code.
++		bool NextCode(Picture& p, bool& found)
++		{
++			if (p.in.Peek(8))
++				return true;
++			p.in.Align();
++			while (p.in.pos < p.in.end)
++			{
++				const u32 w = p.in.Peek(24);
++				if (w)
++				{
++					found = w == 1;
++					return found;
++				}
++				p.in.Skip(8);
++			}
++			return false;
++		}
++
++		enum class Result
++		{
++			Nothing, // not even a slice
++			Slices, // up to p.good
++			Whole, // up to the last macroblock
++		};
++
++		Result Decode(Picture& p)
++		{
++			s_used = (p.structure != 3 ? U_FIELDS : 0) | (p.concealment ? U_CONCEALMENT : 0) | (p.mpeg2 ? 0 : U_MPEG1) | (p.b15 ? U_B15 : 0) |
++				(p.scan == mpeg2_scan.alt ? U_ALTERNATE : 0) | (p.linear_scale ? 0 : U_NONLINEAR);
++			p.failed = false;
++			p.made = p.made_now = 0;
++			p.modes = p.motion = 0;
++			p.quantiser = 0;
++			p.cbp = coded_block_pattern;
++			std::memset(p.block, 0, sizeof(p.block));
++			std::memset(p.select, 0, sizeof(p.select));
++
++			for (;;)
++			{
++				// The slice's start code (functions 1056f8 and 106948)
++				p.in.Align();
++				while (p.in.pos + 32 <= p.in.end && p.in.Peek(24) != 1)
++					p.in.Skip(8);
++				if (p.in.pos + 32 > p.in.end)
++					return p.made ? Result::Slices : Result::Nothing;
++				p.in.Skip(24);
++				const u32 row = p.in.Get(8);
++				if (row < 1 || row > 0xaf)
++					return p.made ? Result::Slices : Result::Nothing;
++				p.quantiser = p.in.Get(5);
++				if (p.in.Get(1))
++				{
++					p.in.Skip(8);
++					while (p.in.Get(1))
++					{
++						p.in.Skip(8);
++						if (p.in.pos >= p.in.end)
++							return p.made ? Result::Slices : Result::Nothing;
++					}
++				}
++				s32 count = Increment(p);
++				if (!count)
++					return p.made ? Result::Slices : Result::Nothing;
++				s32 mb = static_cast<s32>(row - 1) * p.mb_width + count - 1;
++				if (!p.made)
++				{
++					// The start of the picture, or what follows the macroblock that waits.
++					if (mb != 0 && mb <= p.waiting)
++						return Result::Nothing;
++					if (mb == 0)
++						p.waiting = -1;
++				}
++				if (mb >= p.total)
++					return p.made ? Result::Slices : Result::Nothing;
++				count = 1;
++				p.dc_reset = true;
++				std::memset(p.pmv, 0, sizeof(p.pmv));
++
++				for (;;)
++				{
++					if (count == 0)
++					{
++						if (p.in.Peek(23) == 0)
++							break;
++						count = Increment(p);
++						if (!count)
++							return p.made ? Result::Slices : Result::Nothing;
++					}
++					const s32 mbx = mb % p.mb_width, mby = mb / p.mb_width;
++					u8* const to = p.out + static_cast<size_t>(mbx * p.to.height + mby) * kMbSize;
++					const bool skipped = count != 1;
++					Macroblock(p, to, mbx, mby, skipped);
++					bool at_code = false;
++					if (p.failed || p.in.pos > p.in.end ||
++						(!skipped && (p.modes & (INTRA | PATTERN)) && !NextCode(p, at_code)))
++						return p.made ? Result::Slices : Result::Nothing;
++					p.made_now++;
++					count--;
++					mb++;
++					const bool ends = mb == p.total || (count == 0 && p.in.Peek(23) == 0);
++					if (ends && p.in.pos + 32 > p.in.end)
++						return p.made ? Result::Slices : Result::Nothing; // more has to come first
++					if (ends)
++						p.good = {p.in.pos, mb - 1, p.quantiser, p.cbp, p.dc_reset, at_code};
++					if (mb == p.total)
++					{
++						p.made = p.made_now;
++						return Result::Whole;
++					}
++				}
++				p.made = p.made_now;
++			}
++		}
++
++		// ----------------------------------------------------------------------------------------------------------------
++		//  Between the game and the above
++		// ----------------------------------------------------------------------------------------------------------------
++
++		// The input the IPU has and will get, in one piece: its two quadwords, its FIFO, and what channel 4 has been told to send.
++		struct Input
++		{
++			std::vector<u8> bytes;
++			size_t size = 0;
++			bool whole = false; // the picture's last slice is in it: something else follows
++
++			void Need(size_t n)
++			{
++				if (bytes.size() < n + 64)
++					bytes.resize((n + 64) * 3 / 2);
++			}
++			void Add(const u8* from, size_t n)
++			{
++				Need(size + n);
++				std::memcpy(bytes.data() + size, from, n);
++				size += n;
++			}
++
++			// Looks at what came since `from` for the start code of something that is not a slice; leaves out what is behind it.
++			void Look(size_t from)
++			{
++				size_t i = from > 3 ? from - 3 : 0;
++				const u8* const d = bytes.data();
++				while (i + 4 <= size)
++				{
++					const u8* const one = static_cast<const u8*>(std::memchr(d + i + 2, 1, size - i - 3));
++					if (!one)
++						return;
++					const size_t at = one - d;
++					if (!d[at - 1] && !d[at - 2] && (d[at + 1] == 0 || d[at + 1] > 0xaf))
++					{
++						// The first bytes are the code in front of the picture's data: none of a slice came yet.
++						if (at + 2 > skip)
++						{
++							whole = true;
++							return;
++						}
++					}
++					i = at - 1;
++				}
++			}
++			size_t skip = 0;
++
++			void Collect()
++			{
++				size = 0;
++				whole = false;
++				skip = 0;
++				Add(reinterpret_cast<const u8*>(g_BP.internal_qwc), g_BP.FP * 16);
++				for (u32 i = 0; i < g_BP.IFC; i++)
++					Add(reinterpret_cast<const u8*>(&ipu_fifo.in.data[(ipu_fifo.in.readpos + i * 4) & 31]), 16);
++				skip = g_BP.BP / 8;
++				Look(0);
++
++				if (!whole && ipu1ch.chcr.STR && ipu1ch.chcr.MOD != 2)
++				{
++					u32 madr = ipu1ch.madr, qwc = IPU1Status.InProgress ? ipu1ch.qwc : 0, tadr = ipu1ch.tadr;
++					bool last = IPU1Status.DMAFinished;
++					u32 id = ipu1ch.chcr.TAG >> 12 & 7;
++					for (int tags = 0; tags < 4096; tags++)
++					{
++						while (qwc && !whole && size < 4 * _1mb)
++						{
++							const u32 n = std::min(qwc, 512u);
++							if ((madr & 0x80000000) || (madr & 0x1fffffff) + n * 16 > Ps2MemSize::MainRam)
++							{
++								last = true;
++								break;
++							}
++							const size_t from = size;
++							Add(eeMem->Main + (madr & 0x1ffffff0), n * 16);
++							Look(from);
++							madr += n * 16;
++							qwc -= n;
++						}
++						if (whole || last || ipu1ch.chcr.MOD != 1 || size >= 4 * _1mb)
++							break;
++						if (id == TAG_CNT)
++							tadr = madr;
++						if ((tadr & 0x80000000) || (tadr & 0x1fffffff) + 16 > Ps2MemSize::MainRam)
++							break;
++						const u32 tag = Ram32(tadr), addr = Ram32(tadr + 4);
++						id = tag >> 28 & 7;
++						qwc = tag & 0xffff;
++						last = (tag >> 31) && ipu1ch.chcr.TIE;
++						switch (id)
++						{
++							case TAG_REFE:
++								last = true;
++								[[fallthrough]];
++							case TAG_REF:
++							case TAG_REFS:
++								madr = addr;
++								tadr += 16;
++								break;
++							case TAG_CNT:
++								madr = tadr + 16;
++								tadr = madr;
++								break;
++							case TAG_NEXT:
++								madr = tadr + 16;
++								tadr = addr;
++								break;
++							case TAG_END:
++								madr = tadr + 16;
++								last = true;
++								break;
++							default:
++								qwc = 0;
++								last = true;
++								break;
++						}
++					}
++				}
++				Need(size);
++				std::memset(bytes.data() + size, 0, 64);
++			}
++
++			// On by so many bits, the way the IPU takes them: its FIFO filled by channel 4, whose end is then as it always is.
++			static void Take(u64 bits)
++			{
++				// A step of channel 4 that is still to come is done here; its end is not.
++				if (!(IPU1Status.DMAFinished && !IPU1Status.InProgress) && (cpuRegs.interrupt & (1u << DMAC_TO_IPU)))
++				{
++					cpuRegs.interrupt &= ~(1u << DMAC_TO_IPU);
++					cpuRegs.eCycle[DMAC_TO_IPU] = 0x9999;
++				}
++				while (bits)
++				{
++					while (g_BP.IFC < 4 && ipu1ch.chcr.STR && !(IPU1Status.DMAFinished && !IPU1Status.InProgress))
++					{
++						const u32 had = g_BP.IFC, left = ipu1ch.qwc, tag = ipu1ch.tadr;
++						IPUCoreStatus.DataRequested = true;
++						IPU1dma();
++						if (had == g_BP.IFC && left == ipu1ch.qwc && tag == ipu1ch.tadr)
++							break;
++					}
++					const u32 n = static_cast<u32>(std::min<u64>(bits, 128));
++					g_BP.Advance(n);
++					bits -= n;
++				}
++				g_BP.FillBuffer(32);
++			}
++		};
++
++		Input s_input;
++		Picture s_picture;
++
++		struct
++		{
++			u32 pictures, parts, written, refused, checked, wrong;
++			u32 why[8]; // refused: busy, output, channels, handlers, abort, notes, stream
++			u32 macroblocks;
++			double ms;
++		} s_count;
++
++		// Decoded, while the library writes the macroblock that waited.
++		struct
++		{
++			bool is;
++			u32 notes;
++			Result result;
++			// Where the input was. An interrupt or another thread may have used the IPU meanwhile: a movie that is stopped does.
++			struct Place
++			{
++				u32 bp, fp, ifc, madr, qwc, tadr;
++				bool operator==(const Place&) const = default;
++				static Place Now() { return {g_BP.BP, g_BP.FP, g_BP.IFC, ipu1ch.madr, ipu1ch.qwc, ipu1ch.tadr}; }
++			} place;
++		} s_ready;
++
++		// The macroblock that waits is from here, so it is in memory already.
++		struct
++		{
++			bool is;
++			u32 notes, waits, to;
++		} s_own;
++
++		// Check: the picture made aside, till the game's code has made it.
++		struct
++		{
++			std::vector<u8> pixels;
++			bool is = false;
++			Result result;
++			u32 to, height, top;
++			s32 width;
++		} s_aside;
++
++		// The address of a note. `notes`: that of the structure, or 0.
++		u32 At(u32 notes, Note which) { return notes + s_known.notes[which]; }
++
++		bool Buffer(Source& s, u32 notes, Note which)
++		{
++			const u32 b = Ram32(At(notes, which));
++			if ((b & 3) || (b & 0x1fffffff) < 0x1000 || (b & 0x1fffffff) >= Ps2MemSize::MainRam - 0x20)
++				return false;
++			s.addr = Ram32(b) & 0x1fffffff;
++			s.height = static_cast<s32>(Ram32(b + 0x10));
++			return s.height > 0 && s.height <= 256 && !(s.addr & 15) && s.addr < Ps2MemSize::MainRam;
++		}
++
++		// Everything the picture needs; false: not something to do here.
++		bool Fill(Picture& p, u32 n, u32 total)
++		{
++			const auto note = [n](Note o, u32 i = 0) { return Ram32(n + s_known.notes[o] + i * 4); };
++			p.mb_width = static_cast<s32>(note(N_MB_WIDTH));
++			p.total = static_cast<s32>(total);
++			p.type = note(N_CODING_TYPE);
++			p.structure = note(N_STRUCTURE);
++			if (p.mb_width < 1 || p.mb_width > 128 || p.total < 1 || p.total > 128 * 128 || p.total % p.mb_width || p.type < 1 || p.type > 3 ||
++				p.structure < 1 || p.structure > 3)
++				return false;
++			p.mpeg2 = note(N_MPEG2) != 0;
++			p.top_first = note(N_TOP_FIRST) != 0;
++			p.frame_only = note(N_FRAME_ONLY) != 0;
++			p.concealment = note(N_CONCEALMENT) != 0;
++			p.second_field = note(N_SECOND_FIELD) != 0;
++			if (p.mpeg2)
++			{
++				for (u32 i = 0; i < 4; i++)
++					p.bits[i / 2][i % 2] = static_cast<s32>(note(N_F_CODES, i)) - 1;
++			}
++			else
++			{
++				p.bits[0][0] = p.bits[0][1] = static_cast<s32>(note(N_CODE_FORWARD)) - 1;
++				p.bits[1][0] = p.bits[1][1] = static_cast<s32>(note(N_CODE_BACKWARD)) - 1;
++			}
++			p.full[0] = note(N_FULL_FORWARD) != 0;
++			p.full[1] = note(N_FULL_BACKWARD) != 0;
++			for (u32 d = 0; d < 2; d++)
++			{
++				// Only the directions there are have to make sense.
++				if (d == 0 ? (p.type == I_TYPE && !p.concealment) : p.type != B_TYPE)
++					p.bits[d][0] = p.bits[d][1] = 0;
++				else if (p.bits[d][0] < 0 || p.bits[d][0] > 14 || p.bits[d][1] < 0 || p.bits[d][1] > 14)
++					return false;
++			}
++
++			// Only what has been compared with the game's own code.
++			if (!(g_bits & Check) && (p.structure != 3 || !p.mpeg2 || p.concealment || ipuRegs.ctrl.MP1))
++				return false;
++
++			p.mpeg1_stream = ipuRegs.ctrl.MP1;
++			p.linear_scale = !ipuRegs.ctrl.QST;
++			p.b15 = ipuRegs.ctrl.IVF && !p.mpeg1_stream;
++			if (ipuRegs.ctrl.IDP == 3)
++				return false;
++			p.dc_shift = 3 - ipuRegs.ctrl.IDP;
++			p.dc_start = 128u << ipuRegs.ctrl.IDP;
++			p.scan = ipuRegs.ctrl.AS ? mpeg2_scan.alt : mpeg2_scan.norm;
++			p.intra_matrix = decoder.iq;
++			p.other_matrix = decoder.niq;
++
++			if (p.structure == 3)
++			{
++				if (!Buffer(p.to, n, N_CURRENT) || (p.type != I_TYPE && !Buffer(p.ref[0], n, N_FORWARD)) ||
++					(p.type == B_TYPE && !Buffer(p.ref[1], n, N_BACKWARD)))
++					return false;
++			}
++			else
++			{
++				if (!Buffer(p.to, n, p.structure == 2 ? N_CURRENT_BOTTOM : N_CURRENT_TOP) ||
++					(p.type != I_TYPE && (!Buffer(p.field[0], n, N_FORWARD_TOP) || !Buffer(p.field[1], n, N_FORWARD_BOTTOM) ||
++											 !Buffer(p.field[2], n, N_BACKWARD_TOP) || !Buffer(p.field[3], n, N_BACKWARD_BOTTOM))))
++					return false;
++			}
++			const s32 rows = p.total / p.mb_width;
++			return rows <= p.to.height && p.to.addr + static_cast<u64>(p.mb_width * p.to.height) * kMbSize <= Ps2MemSize::MainRam;
++		}
++
++		void Compare()
++		{
++			if (!std::exchange(s_aside.is, false))
++				return;
++			s_count.checked++;
++			const u8* const a = s_aside.pixels.data();
++			const u8* const b = eeMem->Main + s_aside.to;
++			u32 bad = 0, first = 0, last_bad = 0, most = 0;
++			const s32 made = s_aside.result == Result::Whole ? s_picture.total : s_picture.good.mb + 1;
++			for (s32 i = 0; i < made; i++)
++			{
++				const u32 at = ((i % s_aside.width) * s_aside.height + i / s_aside.width) * kMbSize;
++				if (std::memcmp(a + at, b + at, kMbSize))
++				{
++					if (!bad++)
++						first = i;
++					last_bad = i;
++					for (u32 k = 0; k < kMbSize; k++)
++						most = std::max<u32>(most, std::abs(a[at + k] - b[at + k]));
++				}
++			}
++			const bool place = s_aside.result == Result::Whole && ipuRegs.top != s_aside.top;
++			(bad || place ? s_used_wrong : s_used_all) |= s_used;
++			if (bad || place)
++			{
++				s_count.wrong++;
++				if (s_count.wrong <= 20)
++				{
++					const u32 at = ((first % s_aside.width) * s_aside.height + first / s_aside.width) * kMbSize;
++					u32 byte = 0;
++					while (byte < kMbSize - 1 && a[at + byte] == b[at + byte])
++						byte++;
++					Console.WriteLn("MPEGFAST: WRONG type %u structure %u: %u of %d macroblocks, by %u at most, last %u, first %u at %x (%02x, game %02x), top %08x game "
++									"%08x, mpeg2 %d frame only %d alternate %d b15 %d used %x",
++						s_picture.type, s_picture.structure, bad, made, most, last_bad, first, byte, a[at + byte], b[at + byte], s_aside.top, ipuRegs.top,
++						s_picture.mpeg2, s_picture.frame_only, s_picture.scan == mpeg2_scan.alt, s_picture.b15, s_used);
++				}
++			}
++		}
++
++		void Note()
++		{
++			if (!(g_bits & Count) || (s_count.pictures + s_count.parts + s_count.refused + s_count.checked) % 64)
++				return;
++			Console.WriteLn("MPEGFAST: %u pictures, %u in part (%u written), %u refused (%u %u %u %u %u %u %u), %u checked, %u wrong, %u macroblocks, "
++							"%.2f ms a picture, used %x, in wrong ones %x",
++				s_count.pictures, s_count.parts, s_count.written, s_count.refused, s_count.why[0], s_count.why[1], s_count.why[2], s_count.why[3],
++				s_count.why[4], s_count.why[5], s_count.why[6], s_count.checked, s_count.wrong, s_count.macroblocks,
++				s_count.ms / std::max(1u, s_count.pictures + s_count.parts + s_count.checked), s_used_all, s_used_wrong);
++		}
++	} // namespace
++
++	static constexpr u32 kChannels = (1u << DMAC_FROM_IPU) | (1u << DMAC_TO_SPR);
++	static u32 Finish(u32 notes, Result result);
++
++	static void Forget()
++	{
++		s_ready.is = s_own.is = s_aside.is = false;
++	}
++
++	u32 Run(u32 pc)
++	{
++		if (pc == s_known.picture_end)
++		{
++			Compare();
++			return 0;
++		}
++
++		// Back from the library's function that writes the macroblock that waited (below)?
++		const bool written = pc == s_known.slice && cpuRegs.GPR.n.ra.UL[0] == pc;
++		if (written)
++		{
++			const u32 sp = cpuRegs.GPR.n.sp.UL[0];
++			cpuRegs.GPR.n.a0.UD[0] = Ram32(sp);
++			cpuRegs.GPR.n.a1.UD[0] = Ram32(sp + 4);
++			cpuRegs.GPR.n.ra.UD[0] = Ram32(sp + 8);
++			cpuRegs.GPR.n.sp.UD[0] = static_cast<s64>(static_cast<s32>(sp + 16));
++		}
++
++		if (pc != s_known.slice || !s_known.version)
++			return 0;
++		const bool structure = s_known.version->structure;
++		const u32 notes = structure ? cpuRegs.GPR.n.a0.UL[0] & 0x1fffffff : 0;
++		const u32 total = cpuRegs.GPR.n.a1.UL[0];
++		if (structure && (notes < 0x1000 || notes >= Ps2MemSize::MainRam - 0x2000))
++			return 0;
++		IopThread::g_thread.NoteEeMovie(cpuRegs.cycle);
++		if (std::exchange(s_ready.is, false) && written && s_ready.notes == notes && !ipuRegs.ctrl.BUSY && s_ready.place == decltype(s_ready.place)::Now())
++			return Finish(notes, s_ready.result);
++		const bool own = std::exchange(s_own.is, false) && s_own.notes == notes;
++		if (s_aside.is)
++			return 0; // the game's code still makes the picture that is there to compare with
++
++		// The function is called again for each slice, and only the first of a picture is of use here: look at what the IPU has
++		// in hand before all of its input is gathered.
++		{
++			const u8* const d = reinterpret_cast<const u8*>(g_BP.internal_qwc);
++			for (u32 i = (g_BP.BP + 7) / 8; i + 4 <= g_BP.FP * 16u; i++)
++			{
++				if (!d[i] && !d[i + 1] && d[i + 2] == 1)
++				{
++					if (d[i + 3] != 1 && (g_bits & Check))
++						return 0;
++					break;
++				}
++				if (d[i])
++					break;
++			}
++		}
++
++		// The IPU at rest, its output taken, nobody told of the end of each macroblock's transfer.
++		const auto refuse = [](u32 why) {
++			s_count.refused++;
++			s_count.why[why]++;
++			Note();
++			return 0u;
++		};
++		if (ipuRegs.ctrl.BUSY)
++			return refuse(0);
++		if (ipuRegs.ctrl.OFC)
++			return refuse(1);
++		if (ipu0ch.chcr.STR || ipu0ch.qwc || spr1ch.chcr.STR)
++			return refuse(2);
++		if ((psHu16(DMAC_STAT + 2) & kChannels) || (psHu32(INTC_MASK) & (1u << INTC_IPU)))
++			return refuse(3);
++		if (s_known.version->abort && Ram32(notes + s_known.version->abort))
++			return refuse(4);
++		Picture& p = s_picture;
++		if (!Fill(p, notes, total))
++			return refuse(5);
++
++		// The macroblock that waits, if the picture is not at its start.
++		const u32 slots = At(notes, N_SLOTS);
++		const u32 waits = slots + ((Ram32(slots + SLOT) ^ 1) & 1) * S_SIZE;
++		{
++			const s64 at = static_cast<s64>(Ram32(waits + S_TO) & 0x1fffffff) - p.to.addr;
++			const s64 n = at / kMbSize;
++			p.waiting = (at < 0 || at % kMbSize || n >= p.mb_width * p.to.height) ? p.total :
++			                                                                         static_cast<s32>(n % p.to.height * p.mb_width + n / p.to.height);
++		}
++
++		const Common::Timer::Value start = Common::Timer::GetCurrentValue();
++		s_input.Collect();
++		p.in = {s_input.bytes.data(), g_BP.BP, static_cast<u64>(s_input.size) * 8};
++		const bool check = (g_bits & Check) != 0;
++		if (check)
++		{
++			s_aside.pixels.assign(static_cast<size_t>(p.mb_width * p.to.height) * kMbSize, 0);
++			p.out = s_aside.pixels.data();
++		}
++		else
++		{
++			p.out = eeMem->Main + p.to.addr;
++		}
++		const Result result = Decode(p);
++		s_count.ms += Common::Timer::ConvertValueToMilliseconds(Common::Timer::GetCurrentValue() - start);
++
++		const u64 to = p.good.pos;
++		if (check)
++		{
++			if (result == Result::Nothing)
++				return refuse(6);
++			{
++				p.in.pos = to;
++				s_aside.is = true;
++				s_aside.result = result;
++				s_aside.to = p.to.addr;
++				s_aside.height = p.to.height;
++				s_aside.width = p.mb_width;
++				s_aside.top = p.in.Peek(32);
++				s_count.macroblocks += p.made;
++			}
++			Note();
++			return 0;
++		}
++
++		if (result == Result::Nothing)
++			return refuse(6);
++		s_used_all |= s_used;
++		if (result == Result::Whole)
++			s_count.pictures++;
++		else
++			s_count.parts++;
++		s_count.macroblocks += p.made;
++		Note();
++
++		// One that waits and is not from here has to be written first, by the library itself: as if the caller had called that
++		// function, which returns to this one. What this one was called with is kept on the stack.
++		if (p.waiting >= 0 && !written && !(own && s_own.waits == waits && s_own.to == Ram32(waits + S_TO)))
++		{
++			const u32 sp = cpuRegs.GPR.n.sp.UL[0] - 16;
++			if ((sp & 0x7fffffff) < 0x2000 || (sp & 0x7fffffff) >= Ps2MemSize::MainRam || spr0ch.chcr.STR)
++				return 0;
++			SetRam32(sp, cpuRegs.GPR.n.a0.UL[0]);
++			SetRam32(sp + 4, cpuRegs.GPR.n.a1.UL[0]);
++			SetRam32(sp + 8, cpuRegs.GPR.n.ra.UL[0]);
++			cpuRegs.GPR.n.sp.UD[0] = static_cast<s64>(static_cast<s32>(sp));
++			(structure ? cpuRegs.GPR.n.a1 : cpuRegs.GPR.n.a0).UD[0] = (Ram32(slots + SLOT) ^ 1) & 1;
++			cpuRegs.GPR.n.ra.UD[0] = pc;
++			cpuRegs.pc = s_known.write;
++			s_ready = {true, notes, result, decltype(s_ready.place)::Now()};
++			s_count.written++;
++			return 1;
++		}
++		return Finish(notes, result);
++	}
++
++	// The place in the stream, and the IPU as the last macroblock's command left it; then the library's notes.
++	static u32 Finish(u32 notes, Result result)
++	{
++		Picture& p = s_picture;
++		const u64 to = p.good.pos;
++		p.in.pos = to;
++		const u32 top = p.in.Peek(32);
++		Input::Take(to - g_BP.BP);
++		ipuRegs.ctrl.PCT = p.type;
++		ipuRegs.ctrl.ECD = 0;
++		ipuRegs.ctrl.SCD = p.good.at_code;
++		ipu_cmd.clear();
++		ipu_cmd.current = SCE_IPU_BDEC << 28;
++		coded_block_pattern = p.good.cbp;
++		ipuRegs.cmd.BUSY = 0;
++		ipuRegs.top = top;
++		ipuRegs.topbusy = 0;
++		IPUCoreStatus.WaitingOnIPUFrom = false;
++		IPUCoreStatus.WaitingOnIPUTo = false;
++		psHu32(INTC_STAT) |= 1u << INTC_IPU;
++		psHu32(DMAC_STAT) |= kChannels;
++		GSNoteVideoDecode();
++		if (!FMVstarted)
++			EnableFMV = FMVstarted = true;
++		eecount_on_last_vdec = cpuRegs.cycle;
++
++		// The library's notes. It always has one macroblock waiting to be written: the last one, as pixels.
++		const u32 slots = At(notes, N_SLOTS);
++		const u32 slot = (Ram32(slots + SLOT) ^ p.made) & 1;
++		SetRam32(slots + SLOT, slot);
++		SetRam32(At(notes, N_ERROR), 0);
++		SetRam32(At(notes, N_DC_RESET), p.good.dc_reset);
++		SetRam32(At(notes, N_QUANTISER), p.good.quantiser);
++		SetRam32(At(notes, N_TOP_STALE), 0);
++		SetRam32(At(notes, N_TOP), top);
++		SetRam32(At(notes, N_TOP_BITS), 32);
++		const u32 waiting = slots + (slot ^ 1) * S_SIZE;
++		const u32 buffer = Ram32(At(notes, p.structure == 3 ? N_CURRENT : p.structure == 2 ? N_CURRENT_BOTTOM : N_CURRENT_TOP));
++		const u32 at = static_cast<u32>((p.good.mb % p.mb_width) * p.to.height + p.good.mb / p.mb_width) * kMbSize;
++		SetRam32(waiting + S_TO, Ram32(buffer) + at);
++		s_own = {true, notes, waiting, Ram32(buffer) + at};
++		SetRam32(waiting + S_PREDICTIONS, 0);
++		SetRam32(waiting + S_INTRA, 1);
++		SetRam32(waiting + S_CODED, 1);
++		SetRam32(waiting + S_PREDICTED, 0);
++		SetRam32(waiting + S_EMPTY, 0);
++		const u32 residue = Ram32(waiting + S_RESIDUE);
++		const u8* const pixels = eeMem->Main + p.to.addr + at;
++		for (u32 i = 0; i < kMbSize; i++)
++		{
++			const u32 a = residue + i * 2;
++			u8* const d = (a & 0x70000000) == 0x70000000 ? eeMem->Scratch + (a & (Ps2MemSize::Scratch - 2)) : eeMem->Main + (a & kRamMask & ~1u);
++			d[0] = pixels[i];
++			d[1] = 0;
++		}
++
++		cpuRegs.GPR.n.v0.UD[0] = result == Result::Whole ? 0 : 3;
++		cpuRegs.pc = cpuRegs.GPR.n.ra.UL[0];
++		cpuRegs.cycle += 64;
++		return 1;
++	}
++} // namespace MpegFast
+diff --git a/pcsx2/IPU/MpegFast.h b/pcsx2/IPU/MpegFast.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..e3834ee8a4c53103d4c5a8940d3b7aea39247bb9
+--- /dev/null
++++ b/pcsx2/IPU/MpegFast.h
+@@ -0,0 +1,33 @@
++// SPDX-FileCopyrightText: 2026 ARMSX2 Dev Team
++// SPDX-License-Identifier: GPL-3.0+
++
++#pragma once
++
++#include "common/Pcsx2Defs.h"
++
++// Sony's MPEG library (libmpeg), its slice decoder done here instead of by the game's own code. ARMSX2_MPEG_FAST=<sum of bits>,
++// 0 = off (default).
++//
++// The library decodes a picture macroblock by macroblock: every code word is a command to the IPU and a wait for it, every
++// block goes through two DMA channels. Of all that a game can see only the finished picture, the place in the stream and the
++// library's own notes. Run() makes those from the same input. It is called where a block of the library's code starts, and what
++// it does not know (another version, input that has not arrived, a damaged stream) it leaves to the game's code.
++namespace MpegFast
++{
++	enum : u32
++	{
++		On = 1,
++		// Decode aside, let the game's code decode as well, and compare.
++		Check = 2,
++		// Log what was done, once in 64 pictures.
++		Count = 4,
++	};
++
++	extern u32 g_bits;
++
++	/// Whether the block at `pc` needs a call of Run at its head. Asked when the block is compiled.
++	bool Wants(u32 pc);
++
++	/// Returns 1 when the function at `pc` has been done: cpuRegs.pc is then where it returns to. 0: go on with the block.
++	u32 Run(u32 pc);
++} // namespace MpegFast
 diff --git a/pcsx2/IopCounters.cpp b/pcsx2/IopCounters.cpp
 index e43185d60fc58c637dc3760770293c034ac11a81..e59af5d3975410968f7b5d2c1bada46f3f3488fc 100644
 --- a/pcsx2/IopCounters.cpp
@@ -29231,7 +31971,7 @@ index adaa27c727c9e5c5d26057416bc5df8e2b50acf1..a806ed92a9e81948dca963946c0ac9c8
  		inline constexpr u32 kCount = 4;
  		const char* Name(u32 kind);
 diff --git a/pcsx2/IopThread/IopLagRules.cpp b/pcsx2/IopThread/IopLagRules.cpp
-index d00e2bdbe08df665db5c751492258ea20830f4e7..a9a9643a7b295dab6b9ba0b6bf9d6a1e355acf10 100644
+index d00e2bdbe08df665db5c751492258ea20830f4e7..677e83dbcf5a26afd4481326d4b982212d4e44be 100644
 --- a/pcsx2/IopThread/IopLagRules.cpp
 +++ b/pcsx2/IopThread/IopLagRules.cpp
 @@ -35,19 +35,25 @@ namespace IopThread
@@ -29244,7 +31984,8 @@ index d00e2bdbe08df665db5c751492258ea20830f4e7..a9a9643a7b295dab6b9ba0b6bf9d6a1e
  	void LagRules::Reset(u32 frame)
  	{
 -		m_stats = {};
- 		m_window_until = m_mailbox_until = m_poll_until = 0;
+-		m_window_until = m_mailbox_until = m_poll_until = 0;
++		m_window_until = m_mailbox_until = m_poll_until = m_movie_until = 0;
 +		m_window_pending = false;
 +		m_owed = 0;
  		m_outstanding = false;
@@ -29382,7 +32123,7 @@ index d00e2bdbe08df665db5c751492258ea20830f4e7..a9a9643a7b295dab6b9ba0b6bf9d6a1e
  		// Edges of the conditions that last across event tests. A window counts when it opens (On*).
  		if (stream && !m_was_stream)
  			m_stats.activations[LagRule::Stream]++;
-@@ -154,10 +212,36 @@ namespace IopThread
+@@ -154,10 +212,40 @@ namespace IopThread
  			rule = LagRule::Boot;
  
  		m_last_rule = rule;
@@ -29419,11 +32160,15 @@ index d00e2bdbe08df665db5c751492258ea20830f4e7..a9a9643a7b295dab6b9ba0b6bf9d6a1e
 +		                 (streams & m_cfg.stream_bits & (StreamBit::McServerCall | StreamBit::CdvdBusy)) == 0;
 +		if (why == LagRule::Bit(LagRule::Stream) && (streams & m_cfg.stream_bits & StreamBit::McServerCall) == 0)
 +			return std::min<s64>(m_cfg.audio_tight, loose);
++		// Nothing but the wait for an answer.
++		constexpr u32 wait = LagRule::Bit(LagRule::Stream) | LagRule::Bit(LagRule::Window) | LagRule::Bit(LagRule::IdleOutstanding);
++		if (Open(m_movie_until, cycle) && !(why & ~wait) && !(streams & m_cfg.stream_bits & StreamBit::McServerCall))
++			return std::min<s64>(std::max(m_cfg.movie_tight, m_cfg.tight), loose);
  		return m_cfg.tight;
  	}
  } // namespace IopThread
 diff --git a/pcsx2/IopThread/IopLagRules.h b/pcsx2/IopThread/IopLagRules.h
-index e62f35076cd4fad31a59b13d75d24668f0b49844..8943f09abb3a11c4a8ae038abd133f856bb10196 100644
+index e62f35076cd4fad31a59b13d75d24668f0b49844..cac7167ea7eb8e87dabb8216ff6de06472d0a5b6 100644
 --- a/pcsx2/IopThread/IopLagRules.h
 +++ b/pcsx2/IopThread/IopLagRules.h
 @@ -22,6 +22,8 @@
@@ -29435,16 +32180,20 @@ index e62f35076cd4fad31a59b13d75d24668f0b49844..8943f09abb3a11c4a8ae038abd133f85
  namespace IopThread
  {
  	/// The rules, as indices (stats) and as bits (LagRulesConfig::mask).
-@@ -167,6 +169,8 @@ namespace IopThread
+@@ -167,6 +169,12 @@ namespace IopThread
  		u32 mask = 0;
  		/// The bound a rule imposes, in EE cycles. At or above the loose bound it changes nothing.
  		s32 tight = kDefaultLag;
 +		/// The bound LagRule::Stream imposes for SPU2 auto-DMA alone (a memory card server call keeps `tight`). 0 is `tight`.
 +		s32 audio_tight = 0;
++		/// `tight` while a movie is decoded (OnMovie). Threads of a movie player ask the IOP for its state again as soon as it has answered, a
++		/// hundred times a frame and more at 24,576 cycles, each time with the interrupts and the waking of a thread, and the EE stands still for
++		/// each answer. A console's IOP takes about this long for an answer. ARMSX2_IOP_MOVIE_LAG.
++		s32 movie_tight = 2 * kDefaultLag;
  		/// LagRule::Window: how long after an EE-started transfer the bound stays tight if no reply comes.
  		u32 window = 98304;
  		/// LagRule::Window: which channels' starts open it: bit 0 SIF0 (the EE arms to receive), bit 1 SIF1 (the EE sends).
-@@ -176,6 +180,16 @@ namespace IopThread
+@@ -176,6 +184,16 @@ namespace IopThread
  		/// LagRule::Window: with close_on_reply, whether a reply ends the window too. Off, the window runs its full length: the first thing
  		/// the IOP sends back after a request is often not the end of the request (God of War II's movie player, IopThreadVm.cpp).
  		bool window_close_on_reply = true;
@@ -29461,7 +32210,7 @@ index e62f35076cd4fad31a59b13d75d24668f0b49844..8943f09abb3a11c4a8ae038abd133f85
  		/// LagRule::IdleOutstanding: a request older than this (EE cycles) is no longer outstanding.
  		u32 outstanding_max_age = 4915200;
  		/// LagRule::Mailbox and Poll: window lengths.
-@@ -187,8 +201,58 @@ namespace IopThread
+@@ -187,8 +205,58 @@ namespace IopThread
  		u32 stream_bits = StreamBit::SpuAdmaCore0 | StreamBit::SpuAdmaCore1 | StreamBit::McServerCall;
  		/// LagRule::Boot: frames after a boot or reset.
  		u32 boot_frames = 600;
@@ -29520,7 +32269,7 @@ index e62f35076cd4fad31a59b13d75d24668f0b49844..8943f09abb3a11c4a8ae038abd133f85
  	struct LagRulesStats
  	{
  		u64 activations[LagRule::kCount] = {}; // times the rule began to hold (a window opened, an idle stretch began, a stream started)
-@@ -202,10 +266,15 @@ namespace IopThread
+@@ -202,10 +270,15 @@ namespace IopThread
  	class LagRules
  	{
  	public:
@@ -29536,7 +32285,7 @@ index e62f35076cd4fad31a59b13d75d24668f0b49844..8943f09abb3a11c4a8ae038abd133f85
  
  		/// Anything on at all for this loose bound? False lets the caller skip the rest.
  		bool Live(s64 loose) const { return m_cfg.mask != 0 && loose > m_cfg.tight; }
-@@ -215,42 +284,89 @@ namespace IopThread
+@@ -215,42 +288,92 @@ namespace IopThread
  		void OnEeSifStart(u64 cycle, u32 channel);
  		/// A SIF0 transfer or an SBUS interrupt from the IOP reached the EE.
  		void OnIopReply(u64 cycle);
@@ -29551,6 +32300,8 @@ index e62f35076cd4fad31a59b13d75d24668f0b49844..8943f09abb3a11c4a8ae038abd133f85
  		void OnMailboxAccess(u64 cycle);
 +		/// A request is out (IdleOutstanding, Window), or an answer the EE has not reached is owed.
 +		bool AnswerToCome(u64 cycle) const;
++		/// A picture of a movie is decoded: `movie_tight` holds for the next second.
++		void OnMovie(u64 cycle) { m_movie_until = cycle + 60 * 4915200ull; }
  		/// The EE read D5 or D6 CHCR with STR set.
  		void OnEePoll(u64 cycle);
  
@@ -29598,6 +32349,7 @@ index e62f35076cd4fad31a59b13d75d24668f0b49844..8943f09abb3a11c4a8ae038abd133f85
  
  		LagRulesConfig m_cfg;
 -		LagRulesStats m_stats;
++		u64 m_movie_until = 0;
 +		u32 m_why = 0;
 +		bool m_stream_alone = false;
  
@@ -31311,7 +34063,7 @@ index 7151c5bf8f1b852f23f30411b825dc210a8e1ef2..3a67fa13bbaf4f490600127f91f00abf
  	}
  } // namespace IopThread
 diff --git a/pcsx2/IopThread/IopThread.h b/pcsx2/IopThread/IopThread.h
-index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d3c77ce1f 100644
+index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..15d15cd4a456d3c9b9850698e4cd062a043130f0 100644
 --- a/pcsx2/IopThread/IopThread.h
 +++ b/pcsx2/IopThread/IopThread.h
 @@ -19,7 +19,8 @@
@@ -31689,7 +34441,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  		/// Raises SIF kick bits (E2IKick) for the IOP and wakes it if it is parked.
  		void KickIop(u32 bits);
  
-@@ -683,10 +880,34 @@ namespace IopThread
+@@ -683,12 +880,38 @@ namespace IopThread
  		// ---- The lag rules (IopLagRules.h). EE thread, except as noted.
  		LagRules& Rules() { return m_rules; }
  		const LagRules& Rules() const { return m_rules; }
@@ -31725,8 +34477,12 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
 +		}
  		/// The EE touched an SBUS mailbox word.
  		void NoteEeMailboxAccess(u64 cycle) { m_rules.OnMailboxAccess(cycle); }
++		/// The EE decodes a picture of a movie.
++		void NoteEeMovie(u64 cycle) { m_rules.OnMovie(cycle); }
  		/// The EE read the status of a SIF DMA channel that is running.
-@@ -699,6 +920,11 @@ namespace IopThread
+ 		void NoteEePoll(u64 cycle) { m_rules.OnEePoll(cycle); }
+ 		/// What the IOP's devices are doing now (StreamBit bits); written by the IOP thread, read by the EE for LagRule::Stream.
+@@ -699,6 +922,11 @@ namespace IopThread
  		void CountSifPump() { m_sif_ee_pumps.Add(); }
  		/// EE thread. Counts a SIF pump the EE started and posted as an item instead of holding the IOP for it.
  		void CountSifDeferred() { m_sif_deferred.Add(); }
@@ -31738,7 +34494,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  		/// IOP thread. Counts a deferred pump item the IOP applied.
  		void CountSifDeferredApplied() { m_sif_deferred_applied.Add(); }
  
-@@ -738,11 +964,17 @@ namespace IopThread
+@@ -738,11 +966,17 @@ namespace IopThread
  		bool WorkAvailable();
  		void RunOneSlice(u64 target);
  		void ApplyDueItems();
@@ -31756,7 +34512,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  		bool WaitForI2ESpace(u16 kind, u32 arg, u32 stamp);
  		bool CallOnEEImpl(void (*fn)(void*), void* arg);
  		template <class Ready>
-@@ -751,7 +983,10 @@ namespace IopThread
+@@ -751,7 +985,10 @@ namespace IopThread
  		// ---- EE thread: the waits
  		bool LagSpin(u64 cycle, s64 bound, bool near_bound);
  		bool WaitForE2ISpace(u64 stamp, u16 kind, u32 arg);
@@ -31768,7 +34524,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  		void ReleaseHold();
  		void ServeCall();
  		void WakeAfterPublish(u64 cycle);
-@@ -767,6 +1002,31 @@ namespace IopThread
+@@ -767,6 +1004,31 @@ namespace IopThread
  		// IOP thread: the idle wait of the pacing loop, and the IOP's half of the barrier.
  		void IdleWait();
  		bool IopStoreLoadBarrier();
@@ -31800,7 +34556,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  		bool ShouldStop();
  		u64 LockstepCall(u32 kind, u64 arg);
  
-@@ -778,6 +1038,7 @@ namespace IopThread
+@@ -778,6 +1040,7 @@ namespace IopThread
  		s64 m_lockstep_skew = 0; // Lockstep only; written by Start() and Stop()
  		s64 m_lockstep_skew_cur = 0; // Lockstep only; the skew in force, set by the EE at each event test (the handoff reads it)
  		u64 m_idle_spin_ns = 0;
@@ -31808,7 +34564,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  		bool m_use_membarrier = false; // the IOP's half of the sleep handshake
  
  		Threading::Thread m_thread;
-@@ -801,6 +1062,8 @@ namespace IopThread
+@@ -801,6 +1064,8 @@ namespace IopThread
  		// The words the IOP writes and the EE reads.
  		struct alignas(kChannelLineSize) IopWords
  		{
@@ -31817,7 +34573,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  			std::atomic<u64> pos_pub{0}; // iop_pos
  			std::atomic<bool> idle{false}; // no work: watching or sleeping (statistics and tests)
  			std::atomic<u32> held_gen{0};
-@@ -813,8 +1076,24 @@ namespace IopThread
+@@ -813,8 +1078,24 @@ namespace IopThread
  		struct alignas(kChannelLineSize) SleepWord
  		{
  			std::atomic<bool> sleeping{false};
@@ -31842,7 +34598,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  		// The CallOnEE request slot. The IOP fills fn and arg and moves the state to Posted
  		// (release); the EE claims it with a CAS, runs it, and moves it to Done (release).
  		struct alignas(kChannelLineSize) CallSlot
-@@ -825,11 +1104,22 @@ namespace IopThread
+@@ -825,11 +1106,22 @@ namespace IopThread
  			std::atomic<u32> state{kCallIdle};
  		} m_call;
  
@@ -31866,7 +34622,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  
  		StampedRing<kE2IRingCapacity> m_e2i;
  		// Lockstep skew only (a testing mode): the EE-to-IOP items that did not fit the ring, oldest first. A skewed IOP does not
-@@ -870,14 +1160,27 @@ namespace IopThread
+@@ -870,14 +1162,27 @@ namespace IopThread
  		detail::Counter m_lag_stall_ns, m_lag_spins_parked, m_lag_parked_stall_ns, m_emu_hold_requests, m_emu_hold_stall_ns, m_sif_ee_pumps;
  		detail::Counter m_e2i_full_spins, m_e2i_full_iterations, m_e2i_full_failfast, m_i2e_drained, m_calls_served;
  		detail::Counter m_wakes_sent, m_wakes_dropped, m_stop_checks, m_handoffs, m_lag_spins_idle, m_lag_idle_stall_ns;
@@ -31895,7 +34651,7 @@ index 15dbdafd2bbc5a28f70c08964dcb0fc3580644f6..46b9c71870f0b3eade9919875625f47d
  	};
  
  	/// A full stop of the IOP, for the EE thread to touch IOP state safely. Re-entrant.
-@@ -894,10 +1197,10 @@ namespace IopThread
+@@ -894,10 +1199,10 @@ namespace IopThread
  	class ScopedHold
  	{
  	public:
@@ -31971,7 +34727,7 @@ index 4aaf364d1784e1b75e0fcdc592b833ea5f32aeaa..5b5d7e904001f0f1913655a094bac5df
 +	}
  } // namespace IopThread
 diff --git a/pcsx2/IopThread/IopThreadVm.cpp b/pcsx2/IopThread/IopThreadVm.cpp
-index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d5737856bab 100644
+index faeee9e778e396d55fc9cdda03e041babbb17b73..911c90c5be2f82a98e9bb8a778ec5e9a006ab27f 100644
 --- a/pcsx2/IopThread/IopThreadVm.cpp
 +++ b/pcsx2/IopThread/IopThreadVm.cpp
 @@ -24,6 +24,7 @@
@@ -32065,7 +34821,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  				case I2EKind::PauseRequest:
  					// SetPaused takes a hold, which must not happen inside a hold's own spin, so the event test
  					// makes the pause (DrainEeQueue).
-@@ -209,6 +256,17 @@ namespace IopThread
+@@ -209,6 +256,19 @@ namespace IopThread
  			cfg.mask = LagRule::Bit(LagRule::IdleOutstanding) | LagRule::Bit(LagRule::Stream) | LagRule::Bit(LagRule::Window);
  			cfg.window = kRequestWindow;
  			cfg.window_close_on_reply = false;
@@ -32080,10 +34836,12 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
 +				cfg.stream_share = static_cast<s32>(std::clamp<long>(std::strtol(v, nullptr, 10), 0, 64));
 +			if (const char* v = std::getenv("ARMSX2_IOP_LAG_RULES"); v && *v)
 +				cfg.mask = static_cast<u32>(std::strtoul(v, nullptr, 0));
++			if (const char* v = std::getenv("ARMSX2_IOP_MOVIE_LAG"); v && *v)
++				cfg.movie_tight = std::clamp<s32>(static_cast<s32>(std::strtol(v, nullptr, 10)), 0, kMaxLag);
  			return cfg;
  		}
  
-@@ -234,6 +292,60 @@ namespace IopThread
+@@ -234,6 +294,60 @@ namespace IopThread
  			return bits;
  		}
  
@@ -32144,7 +34902,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  		Params MakeParams()
  		{
  			Params params;
-@@ -242,8 +354,15 @@ namespace IopThread
+@@ -242,8 +356,15 @@ namespace IopThread
  			params.rules = DefaultRules();
  			params.start_frame = g_FrameCount;
  			if (params.rules.mask & LagRule::Bit(LagRule::Stream))
@@ -32160,7 +34918,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  			params.idle_spin_ns = s_idle_spin_ns;
  			params.start_ee_cycle = cpuRegs.cycle;
  			params.start_iop_pos = IopPosition();
-@@ -251,8 +370,18 @@ namespace IopThread
+@@ -251,8 +372,18 @@ namespace IopThread
  			params.ee_in_event_test = [] { return eeEventTestIsActive; };
  			params.fpcr = EmuConfig.Cpu.FPUFPCR;
  			params.stack_size = VMManager::EMU_THREAD_STACK_SIZE;
@@ -32179,7 +34937,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  				params.run_slice = RunIopSliceThreaded;
  				params.has_event = [] { return iopEventAction; };
  				params.handle_i2e = HandleI2EItem;
-@@ -276,6 +405,8 @@ namespace IopThread
+@@ -276,6 +407,8 @@ namespace IopThread
  					g_thread.CountSifDeferredApplied();
  				ApplyE2IItem(item, s_e2i_actions ? *s_e2i_actions : kRealE2IActions);
  			};
@@ -32188,7 +34946,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  			params.ee_cycle = [] { return static_cast<u64>(cpuRegs.cycle); };
  			params.should_stop = [] {
  				const VMState state = VMManager::GetState();
-@@ -284,21 +415,44 @@ namespace IopThread
+@@ -284,21 +417,44 @@ namespace IopThread
  			return params;
  		}
  
@@ -32233,7 +34991,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  		}
  	} // namespace
  
-@@ -373,9 +527,17 @@ namespace IopThread
+@@ -373,9 +529,17 @@ namespace IopThread
  			StopRunningThread();
  			Console.WriteLn(Color_StrongGreen, "IOP thread: stopped.");
  		}
@@ -32252,7 +35010,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  		{
  			eeFastForwardKind = 0; // a skip made while the mode was Off has no event test to belong to
  			PerformanceMetrics::SetIOPThread(g_thread.GetThreadHandle());
-@@ -385,10 +547,36 @@ namespace IopThread
+@@ -385,10 +549,36 @@ namespace IopThread
  			{
  				Console.WriteLn(Color_StrongGreen, "IOP thread: lag bound %d EE cycles, minimum slice %d, idle watch %u us.", g_thread.Lag(),
  					static_cast<int>(s_min_slice), s_idle_spin_ns / 1000u);
@@ -32290,7 +35048,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  					g_start_hold_pending = true;
  				}
  			}
-@@ -427,6 +615,7 @@ namespace IopThread
+@@ -427,6 +617,7 @@ namespace IopThread
  	{
  		// The calls the SIF packets showed belong to the machine before the load or the reset.
  		s_mc_calls.Reset();
@@ -32298,7 +35056,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  		if (g_thread.IsRunning())
  			g_thread.Resync(cpuRegs.cycle, IopPosition());
  	}
-@@ -580,6 +769,33 @@ namespace IopThread
+@@ -580,6 +771,33 @@ namespace IopThread
  		s_violation_handler(Side::Ee, where);
  	}
  
@@ -32332,7 +35090,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  	const E2IActions kRealE2IActions = {
  		[] { psxHBlankStart(); },
  		[] { psxHBlankEnd(); },
-@@ -606,7 +822,8 @@ namespace IopThread
+@@ -606,7 +824,8 @@ namespace IopThread
  					break;
  			}
  		},
@@ -32342,7 +35100,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  	};
  
  	void ApplyE2IItem(const E2IItem& item, const E2IActions& actions)
-@@ -635,6 +852,10 @@ namespace IopThread
+@@ -635,6 +854,10 @@ namespace IopThread
  				pxAssertRel(actions.sif_pump, "an E2I table without a SIF pump action was given a SifPump item");
  				actions.sif_pump(item.arg);
  				break;
@@ -32353,7 +35111,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  			default:
  				pxFailRel("unknown E2I item kind");
  				break;
-@@ -646,12 +867,24 @@ namespace IopThread
+@@ -646,12 +869,24 @@ namespace IopThread
  		return std::exchange(s_e2i_actions, actions);
  	}
  
@@ -32378,7 +35136,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  			if (g_thread.Mode() == IopThreadMode::Lockstep)
  			{
  				if (g_thread.PostE2I(stamp, kind, arg))
-@@ -685,6 +918,31 @@ namespace IopThread
+@@ -685,6 +920,31 @@ namespace IopThread
  		ApplyE2IItem(E2IItem{stamp, kind, 0, arg}, s_e2i_actions ? *s_e2i_actions : kRealE2IActions);
  	}
  
@@ -32410,7 +35168,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  	bool DeferSifPump(u32 channel)
  	{
  		pxAssertMsg(channel <= 1, "only SIF0 and SIF1 pumps are deferred");
-@@ -704,15 +962,103 @@ namespace IopThread
+@@ -704,15 +964,103 @@ namespace IopThread
  			return false;
  		}
  		// A Lockstep skew always defers: pumping at once would hand the IOP the data D cycles early.
@@ -32515,7 +35273,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  	void EeNoteSifStart(u32 channel)
  	{
  		if (s_mode == IopThreadMode::Off || !g_thread.IsRunning())
-@@ -762,7 +1108,8 @@ namespace IopThread
+@@ -762,7 +1110,8 @@ namespace IopThread
  
  	void Sif0PumpFromIop()
  	{
@@ -32525,7 +35283,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  		SIF0Dma();
  	}
  
-@@ -775,9 +1122,16 @@ namespace IopThread
+@@ -775,9 +1124,16 @@ namespace IopThread
  			return false;
  		if (s_mode == IopThreadMode::Threaded)
  		{
@@ -32543,7 +35301,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  			return true;
  		}
  		// Lockstep: the IOP is current already unless a skew keeps it behind, and then only the holds variant catches it up at an EE event
-@@ -938,7 +1292,7 @@ namespace IopThread
+@@ -938,7 +1294,7 @@ namespace IopThread
  			return;
  		g_thread.NoteReply(kind, static_cast<u32>(IopTimeNow()));
  		if (kind == ReplyKind::SbusIrq || kind == ReplyKind::Sif0Pump)
@@ -32552,7 +35310,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  	}
  
  	void SetThreadedIdleSpinNs(u32 ns)
-@@ -954,7 +1308,7 @@ namespace IopThread
+@@ -954,7 +1310,7 @@ namespace IopThread
  	std::string FormatStats(const Stats& t, double frames)
  	{
  		const double f = std::max(frames, 1.0);
@@ -32561,7 +35319,7 @@ index faeee9e778e396d55fc9cdda03e041babbb17b73..f4c03784ec25efc151a52bd3d8127d57
  			t.lag_spins / f, t.lag_stall_ns / 1000.0 / f, t.lag_spins_parked / f, t.lag_parked_stall_ns / 1000.0 / f,
  			t.lag_spins_idle / f, t.lag_idle_stall_ns / 1000.0 / f,
  			t.emu_hold_requests / f, t.emu_hold_stall_ns / 1000.0 / f, t.i2e_drained / f,
-@@ -962,9 +1316,22 @@ namespace IopThread
+@@ -962,9 +1318,22 @@ namespace IopThread
  			// CallOnEE requests are the IOP-started pumps and the deferred ones; the deferred ones have their own figure.
  			(t.calls_posted > t.sif_deferred_applied ? t.calls_posted - t.sif_deferred_applied : 0) / f,
  			t.near_waits / f, t.near_wait_ns / 1000.0 / f,
@@ -36426,10 +39184,10 @@ index 7c7e71a42063e8ee50c33c0a678478cc4cf46add..de5f5afa106c50bfaa91ede1a1d4d3d3
  // interpreter-fallback path. Defined in R3000AInterpreter.cpp.
  extern void iopExecuteOneInst();
 diff --git a/pcsx2/R5900.cpp b/pcsx2/R5900.cpp
-index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461be3781ee 100644
+index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..ec22feaae1e05cace90ca7c4adeae951b765e564 100644
 --- a/pcsx2/R5900.cpp
 +++ b/pcsx2/R5900.cpp
-@@ -3,6 +3,8 @@
+@@ -3,10 +3,13 @@
  
  #include "Common.h"
  
@@ -36438,7 +39196,12 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  #include "common/Path.h"
  #include "common/StringUtil.h"
  #include "ps2/BiosTools.h"
-@@ -17,6 +19,8 @@
+ #include "R5900.h"
++#include "EeRotateSkip.h"
+ #include "common/ARCADE.h"
+ #include "R3000A.h"
+ #include "ps2/pgif.h" // pgif init
+@@ -17,6 +20,8 @@
  
  #include "Hardware.h"
  #include "IPU/IPUdma.h"
@@ -36447,7 +39210,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  
  #include "Elfheader.h"
  #include "CDVD/CDVD.h"
-@@ -46,7 +50,52 @@ cachedTlbs_t cachedTlbs;
+@@ -46,7 +51,52 @@ cachedTlbs_t cachedTlbs;
  
  R5900cpu *Cpu = NULL;
  
@@ -36501,15 +39264,28 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  
  bool eeEventTestIsActive = false;
  u8 eeFastForwardKind = 0;
-@@ -69,6 +118,7 @@ void cpuReset()
+@@ -69,6 +119,8 @@ void cpuReset()
  	std::memset(&fpuRegs, 0, sizeof(fpuRegs));
  	std::memset(&tlb, 0, sizeof(tlb));
  	cachedTlbs.count = 0;
 +	DmaDates::Drop();
++	EeRotateSkip::Forget();
  
  	cpuRegs.pc				= 0xbfc00000; //set pc reg to stack
  	cpuRegs.CP0.n.Config	= 0x440;
-@@ -296,6 +346,15 @@ static __fi void TESTINT( u8 n, void (*callback)() )
+@@ -112,8 +164,11 @@ void cpuReset()
+ // is charged here.
+ static constexpr u32 kExceptionEntryCycles = 9;
+ 
++u64 g_eeExceptions = 0;
++
+ __ri void cpuException(u32 code, u32 bd)
+ {
++	g_eeExceptions++;
+ 	bool errLevel2, checkStatus;
+ 	u32 offset = 0;
+ 
+@@ -296,6 +351,15 @@ static __fi void TESTINT( u8 n, void (*callback)() )
  		cpuSetNextEvent( cpuRegs.sCycle[n], cpuRegs.eCycle[n] );
  }
  
@@ -36525,7 +39301,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  // [TODO] move this function to Dmac.cpp, and remove most of the DMAC-related headers from
  // being included into R5900.cpp.
  static __fi bool _cpuTestInterrupts()
-@@ -335,11 +394,13 @@ static __fi bool _cpuTestInterrupts()
+@@ -335,11 +399,13 @@ static __fi bool _cpuTestInterrupts()
  			TESTINT(DMAC_TO_IPU, ipu1Interrupt);
  			TESTINT(IPU_PROCESS, ipuCMDProcess);
  
@@ -36542,7 +39318,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  
  			TESTINT(VIF_VU0_FINISH, vif0VUFinish);
  			TESTINT(VIF_VU1_FINISH, vif1VUFinish);
-@@ -521,6 +582,60 @@ static __fi void eeScheduleForIop(s32 skew)
+@@ -521,6 +587,60 @@ static __fi void eeScheduleForIop(s32 skew)
  	}
  }
  
@@ -36603,7 +39379,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  // Shared portion of the branch test, called from both the Interpreter
  // and the recompiler.
  template <IopThreadMode M>
-@@ -529,9 +644,18 @@ __fi void _cpuEventTest_Shared()
+@@ -529,9 +649,18 @@ __fi void _cpuEventTest_Shared()
  #ifdef PCSX2_RECOMPILER_TESTS
  	g_twinEeEventTests++;
  #endif
@@ -36623,7 +39399,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  
  	// Android's in-game Exit/Reset can flip the VM to Stopping from another thread while the EE
  	// recompiler is in its generated-code event path. Once Stopping is visible, return at once
-@@ -565,7 +689,10 @@ __fi void _cpuEventTest_Shared()
+@@ -565,7 +694,10 @@ __fi void _cpuEventTest_Shared()
  	// Threaded: publish where the EE has got and take what the IOP queued for it (the SBUS interrupt, a
  	// pause request), so that the interrupt checks below see it at once.
  	if constexpr (M == IopThreadMode::Threaded)
@@ -36634,7 +39410,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  
  	// ---- INTC / DMAC (CPU-level Exceptions) -----------------
  	// Done first because exceptions raised during event tests need to be postponed a few
-@@ -584,7 +711,13 @@ __fi void _cpuEventTest_Shared()
+@@ -584,7 +716,13 @@ __fi void _cpuEventTest_Shared()
  	}
  
  	iopRunSliceForEE<M>();
@@ -36648,7 +39424,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  	if (cpuTestCycle(nextStartCounter, nextDeltaCounter))
  	{
  		rcntUpdate<M>();
-@@ -630,13 +763,16 @@ __fi void _cpuEventTest_Shared()
+@@ -630,13 +768,16 @@ __fi void _cpuEventTest_Shared()
  	// BaseVUmicroCPU::ExecuteBlock does nothing for a VU that is not running, and under
  	// MTVU VU1's sync is only Get_MTVUChanges, whatever VPU_STAT says. Test here so the
  	// usual case, both VUs idle, costs no calls.
@@ -36667,7 +39443,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  		vu1Thread.Get_MTVUChanges();
  	}
  	else if (VU0.VI[REG_VPU_STAT].UL & 0x100)
-@@ -656,6 +792,11 @@ __fi void _cpuEventTest_Shared()
+@@ -656,6 +797,11 @@ __fi void _cpuEventTest_Shared()
  
  	// Apply vsync and other counter nextCycles
  	cpuSetNextEvent(nextStartCounter, nextDeltaCounter);
@@ -36679,7 +39455,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  
  	eeEventTestIsActive = false;
  }
-@@ -664,6 +805,137 @@ template void _cpuEventTest_Shared<IopThreadMode::Off>();
+@@ -664,6 +810,137 @@ template void _cpuEventTest_Shared<IopThreadMode::Off>();
  template void _cpuEventTest_Shared<IopThreadMode::Lockstep>();
  template void _cpuEventTest_Shared<IopThreadMode::Threaded>();
  
@@ -36817,7 +39593,7 @@ index 101d07178769e26fad8a1e9f05a0ed43f0dffab8..abae7b71e9667f5942c033cde5aa5461
  CpuEventTestFn cpuEventTestFor(IopThreadMode mode)
  {
  	switch (mode)
-@@ -782,7 +1054,8 @@ __fi void CPU_INT( EE_EventType n, s32 ecycle)
+@@ -782,7 +1059,8 @@ __fi void CPU_INT( EE_EventType n, s32 ecycle)
  
  	// Interrupt is happening soon: make sure both EE and IOP are aware.
  
@@ -66887,7 +69663,7 @@ index b88e330f0df4c0574e6a4ebd8b3f8f608f662ee2..30544dfbd4f5757c68f40bb268f61b60
  
  static void rpsxCTC0() { rpsxMTC0(); }
 diff --git a/pcsx2/arm64/iR5900-arm64.cpp b/pcsx2/arm64/iR5900-arm64.cpp
-index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba3857007820655bc0 100644
+index 3d2589e3de195d21c8bf20e522548c47596740cb..bcd51cc9905e58a414f9c344aa4f95a0b22bfe54 100644
 --- a/pcsx2/arm64/iR5900-arm64.cpp
 +++ b/pcsx2/arm64/iR5900-arm64.cpp
 @@ -6,6 +6,7 @@
@@ -66907,7 +69683,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  #include "arm64/AsmHelpers.h"
  #include "common/HostSys.h"
  #ifdef __APPLE__
-@@ -28,14 +31,18 @@
+@@ -28,14 +31,19 @@
  #include "IopThread/IopThreadMode.h"
  #include "arm64/BaseblockEx-arm64.h"
  #include "arm64/BlockLut-arm64.h"
@@ -66918,6 +69694,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  #include "R5900IssueModel.h"
 +#include "EeWaitSkip.h"
 +#include "IPU/IpuFast.h"
++#include "IPU/MpegFast.h"
  #include "Common.h"
  #include "VMManager.h"
  #include "Patch.h"
@@ -66926,7 +69703,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  #include "vtlb.h"
  #include "Dmac.h"
  #include "EECycleRate.h"
-@@ -231,6 +238,17 @@ static ArmConstantPool s_eeConstantPool;
+@@ -231,6 +239,17 @@ static ArmConstantPool s_eeConstantPool;
  static fastjmp_buf m_SetJmp_StateCheck;
  static bool eeCpuExecuting = false;
  static bool eeRecNeedsReset = false;
@@ -66944,7 +69721,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  // Set by recSafeExitExecution() — which the Android pause/stop JNI calls from the UI thread via
  // Cpu->ExitExecution() — and consumed on the CPU thread in recEventTest(). Atomic because a plain
  // bool here is a cross-thread data race: under ARM64's weak memory model the request can be
-@@ -280,6 +298,7 @@ enum RecErrorCode : u32
+@@ -280,6 +299,7 @@ enum RecErrorCode : u32
  	kRecErrorUnalignedJump = 1, // jump_pc and jump_rs are the jump's; its target is in cpuRegs.pc
  	kRecErrorUnalignedEntry = 2, // the pc was unaligned on entry; the others are unused
  	kRecErrorUnalignedEret = 3, // jump_pc is the ERET's; it returned to cpuRegs.pc
@@ -66952,7 +69729,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  };
  [[noreturn]] static void recError(u32 error, u32 jump_pc, u32 jump_rs);
  static void dyna_block_discard(u32 start, u32 sz);
-@@ -317,6 +336,20 @@ static const void* StackBaseStub = nullptr;
+@@ -317,6 +337,20 @@ static const void* StackBaseStub = nullptr;
  // Where a JR $ra and an ERET go when the top pair's key is not their target.
  static const void* ReturnMissJr = nullptr;
  static const void* ReturnMissEret = nullptr;
@@ -66973,7 +69750,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  // EnterRecompiledCode from an empty pair stack at the existing base, for C
  // code that has just reset the code region underneath recompiled code.
  static const void* ReenterRecompiledCode = nullptr;
-@@ -414,14 +447,27 @@ const void* g_fpuGuardMaskStub = nullptr;
+@@ -414,14 +448,27 @@ const void* g_fpuGuardMaskStub = nullptr;
  void (*g_eeHarnessEventTestHook)() = nullptr;
  #endif
  
@@ -67006,7 +69783,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// A relaxed load, and the acquire as a fence on the taken path. An acquire load (LDAR) may not
  	// complete before an earlier release store (STLR) has, and the Threaded event test has just made
  	// one, of the IOP's watermark, to a line the IOP thread is reading: an LDAR here would wait for
-@@ -456,6 +502,64 @@ static void recEventTest()
+@@ -456,6 +503,64 @@ static void recEventTest()
  		// discarded. DispatcherEvent stored the pins and the cycle count.
  		recReenterAtStackBase();
  	}
@@ -67071,7 +69848,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  }
  
  #ifdef PCSX2_RECOMPILER_TESTS
-@@ -607,12 +711,76 @@ static void _DynGen_ReturnMiss()
+@@ -607,12 +712,76 @@ static void _DynGen_ReturnMiss()
  	emitReturnMissBody(false);
  }
  
@@ -67148,7 +69925,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	// Two-level LUT lookup:
  	// base = recLUT[pc >> 16]
-@@ -629,6 +797,21 @@ static const void* _DynGen_DispatcherReg()
+@@ -629,6 +798,21 @@ static const void* _DynGen_DispatcherReg()
  
  	armAsm->Ldr(RSCRATCHADDR, a64::MemOperand(RSCRATCHADDR));
  
@@ -67170,7 +69947,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	armAsm->Br(RSCRATCHADDR);
  
  	return retval;
-@@ -658,7 +841,9 @@ static const void* _DynGen_JITCompile()
+@@ -658,7 +842,9 @@ static const void* _DynGen_JITCompile()
  	return retval;
  }
  
@@ -67181,7 +69958,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  {
  	// Out of line ahead of the entry, since the stub falls through into
  	// DispatcherReg: put sp back on the base and rewrite the sentinel, which a
-@@ -702,7 +887,12 @@ static const void* _DynGen_DispatcherEvent()
+@@ -702,7 +888,12 @@ static const void* _DynGen_DispatcherEvent()
  	// Store every pin: a savestate save from the host message pump at vsync
  	// reads GPR memory, and recExitExecution leaves with only memory.
  	armFlushEEGPRPins();
@@ -67195,7 +69972,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	armReloadCycleDelta();
  	// A normal return means nothing wrote guest GPR memory: interrupt and
  	// exception delivery write only CP0 and pc, and whatever does rewrite GPRs
-@@ -712,8 +902,96 @@ static const void* _DynGen_DispatcherEvent()
+@@ -712,8 +903,96 @@ static const void* _DynGen_DispatcherEvent()
  	// callee-saved pins are still in their registers; reload only the ones
  	// the call destroyed. (An in-place reset from recEventTest does not
  	// return here; it re-enters through ReenterRecompiledCode.)
@@ -67294,7 +70071,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  }
  
  static const void* _DynGen_EnterRecompiledCode()
-@@ -891,29 +1169,73 @@ static void _DynGen_Dispatchers()
+@@ -891,29 +1170,73 @@ static void _DynGen_Dispatchers()
  {
  	const u8* start = armGetCurrentCodePointer();
  
@@ -67369,7 +70146,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	// Block linker: stale / not-yet-compiled link sites divert to
  	// DispatcherReg — re-dispatch from the pc the site's tail already
-@@ -924,6 +1246,9 @@ static void _DynGen_Dispatchers()
+@@ -924,6 +1247,9 @@ static void _DynGen_Dispatchers()
  	recBlocks.SetDispatcher(DispatcherReg);
  
  	Perf::any.Register(start, static_cast<u32>(armGetCurrentCodePointer() - start), "EE Dispatcher");
@@ -67379,7 +70156,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  }
  
  // =====================================================================================================
-@@ -951,7 +1276,7 @@ static void _DynGen_Dispatchers()
+@@ -951,7 +1277,7 @@ static void _DynGen_Dispatchers()
  		std::optional<RecErrorReport::Jump> jump;
  		if (error == kRecErrorUnalignedJump)
  			jump = RecErrorReport::Jump{jump_pc, jump_rs, cpuRegs.pc};
@@ -67388,7 +70165,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	}
  
  	// Runs on the EE thread with fastjmp_set armed, so it can leave at once.
-@@ -982,6 +1307,8 @@ void recEmitEretTargetCheck(u32 eret_pc)
+@@ -982,6 +1308,8 @@ void recEmitEretTargetCheck(u32 eret_pc)
  
  void iFlushCall(int flushtype)
  {
@@ -67397,7 +70174,44 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// A run of COP2 FMACs keeps MAC/STATUS in caller-saved q21/q22, and every
  	// way out of a block comes through here: write the run to VU0 first.
  	cop2FlagRunClose();
-@@ -1514,11 +1841,14 @@ void recEeNoteChargeSite(EeChargeSite which)
+@@ -1185,6 +1513,36 @@ void recBranchCall(void (*func)())
+ 	armReloadEEGPRPins();
+ }
+ 
++// Asks func(arg) before the instruction that ends the block, with everything in memory and the cycles up to here on the clock. Not 0:
++// it has set pc and clock, and the event test or the block there comes next. 0: the block goes on.
++void recAskFirst(u32 (*func)(u32), u32 arg)
++{
++	const u32 saved_pc = pc;
++	pc += interpCallFlushPcBias(); // see recCall (AX-05)
++	iFlushCall(FLUSH_INTERPRETER);
++	pc = saved_pc;
++
++	recEeIssueChargeCall();
++	const u32 cycles = scaleblockcycles_clear(EeChargeForm::AddImm12);
++	if (cycles > 0)
++		armAsm->Add(RECCYCLE, RECCYCLE, cycles);
++	recEeNoteChargeSite(EeChargeSite::BranchCall);
++	armFlushCycleDelta();
++
++	armAsm->Mov(RWARG1, arg);
++	armEmitCall((void*)func);
++	a64::Label go_on;
++	armAsm->Cbz(a64::w0, &go_on);
++	armReloadCycleDelta();
++	armReloadEEGPRPins();
++	armAsm->Cmp(RECCYCLE, 0);
++	armEmitCondBranch(a64::ge, DispatcherEvent);
++	armEmitJmp(DispatcherReg);
++	armAsm->Bind(&go_on);
++	armReloadCycleDelta();
++	armReloadEEGPRPins();
++}
++
+ // recBranchCall for a callee that reads at most the guest GPRs in `gpr_reads`
+ // (bit n = GPR n) from memory and writes none: ERET, EI, and SYSCALL when the
+ // call number is a constant the interpreter has no case for. The full seam
+@@ -1514,11 +1872,14 @@ void recEeNoteChargeSite(EeChargeSite which)
  
  	pxAssertMsg(s_eeChargePending, "an EE charge site was recorded with no charge behind it");
  	s_eeChargePending = false;
@@ -67413,7 +70227,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	// A charge can be a block's own entry point, even though the manual-protection
  	// check and pin reloads normally come first. Two ways in: a block whose first
-@@ -1933,7 +2263,9 @@ void armAssertRawGPRPtrCoherent(const void* field)
+@@ -1933,7 +2294,9 @@ void armAssertRawGPRPtrCoherent(const void* field)
  //    least one cycle, so the most it can add is the event horizon in cycles
  //    (eeWaitCycles, 3,072) times 16 bytes: 48 KB. The pairs therefore never
  //    take more than 64 KB of the thread's stack, and C code called under the
@@ -67424,7 +70238,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  //  - A branch-and-link whose target is its own return address (`bgezal $zero`
  //    to the next instruction but one, to read the pc) never returns through
  //    JR $ra, so it pushes no pair.
-@@ -1954,6 +2286,7 @@ void armAssertRawGPRPtrCoherent(const void* field)
+@@ -1954,6 +2317,7 @@ void armAssertRawGPRPtrCoherent(const void* field)
  // key is built in x8. Clobbers x8 and x17.
  static void emitCallPairPush(u32 return_pc, a64::Label* landing, bool key_in_ra_pin)
  {
@@ -67432,7 +70246,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	const a64::Register key = key_in_ra_pin ? REEPIN_RA : RXSCRATCH;
  	if (!key_in_ra_pin)
  		armAsm->Mov(RXSCRATCH, return_pc);
-@@ -1971,6 +2304,9 @@ enum class EeBlockEndPair : u8
+@@ -1971,6 +2335,9 @@ enum class EeBlockEndPair : u8
  	Eret,
  };
  static EeBlockEndPair s_blockEndPair = EeBlockEndPair::None;
@@ -67442,7 +70256,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  static u32 s_syscallReturnPc = 0;
  static std::unique_ptr<a64::Label> s_syscallLanding;
  
-@@ -1993,6 +2329,11 @@ void recEretPopPair()
+@@ -1993,6 +2360,11 @@ void recEretPopPair()
  	s_blockEndPair = EeBlockEndPair::Eret;
  }
  
@@ -67454,7 +70268,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  // The g_branch == 2 tail, in two halves around its event check. cpuRegs.pc
  // is the target the interpreter left. Both kinds settle the stack before the
  // check, so an event taken there leaves it balanced, and compare again after
-@@ -2007,6 +2348,7 @@ void recEretPopPair()
+@@ -2007,6 +2379,7 @@ void recEretPopPair()
  // ReturnMissEret looks further down without having taken anything.
  static void emitBlockEndPairBeforeEventCheck()
  {
@@ -67462,7 +70276,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	if (s_blockEndPair == EeBlockEndPair::Syscall)
  	{
  		a64::Label raised;
-@@ -2031,6 +2373,7 @@ static void emitBlockEndPairBeforeEventCheck()
+@@ -2031,6 +2404,7 @@ static void emitBlockEndPairBeforeEventCheck()
  
  static void emitBlockEndPairAfterEventCheck()
  {
@@ -67470,7 +70284,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	const EeBlockEndPair kind = s_blockEndPair;
  	s_blockEndPair = EeBlockEndPair::None;
  	if (kind == EeBlockEndPair::Syscall)
-@@ -2039,12 +2382,7 @@ static void emitBlockEndPairAfterEventCheck()
+@@ -2039,12 +2413,7 @@ static void emitBlockEndPairAfterEventCheck()
  		armAsm->B(s_syscallLanding.get(), a64::eq);
  		armEmitCall(DispatcherReg);
  		armAsm->Bind(s_syscallLanding.get());
@@ -67484,7 +70298,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  		s_syscallLanding.reset();
  	}
  	else if (kind == EeBlockEndPair::Eret)
-@@ -2076,14 +2414,14 @@ static constexpr s64 kCondVeneerReach = (1 << 20) - 2 * _64kb;
+@@ -2076,14 +2445,14 @@ static constexpr s64 kCondVeneerReach = (1 << 20) - 2 * _64kb;
  static bool condBranchReaches(const void* target)
  {
  	const s64 d = static_cast<s64>(reinterpret_cast<intptr_t>(target) -
@@ -67501,7 +70315,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  }
  
  // A dispatcher exit taken on a condition, hopping through `veneer` when the
-@@ -2154,8 +2492,32 @@ static void emitCondVeneers()
+@@ -2154,8 +2523,32 @@ static void emitCondVeneers()
  // memory access on the hot linked path. The adds can't overflow s64: the
  // delta stays within the event-scheduling horizon (≤ a frame) and block
  // cycles are 16-bit scaled.
@@ -67534,7 +70348,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	const u32 cycles = scaleblockcycles_clear(EeChargeForm::AddImm12);
  	if (cycles != 0)
  		armAsm->Adds(RECCYCLE, RECCYCLE, cycles);
-@@ -2165,8 +2527,138 @@ static void emitCycleUpdateAndEventCheck()
+@@ -2165,8 +2558,138 @@ static void emitCycleUpdateAndEventCheck()
  	emitDispatcherCondBranch(a64::ge, DispatcherEvent, s_condVeneerEvent);
  }
  
@@ -67673,7 +70487,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	recEeIssueChargeExit(0);
  	const Cop2VfCacheScope vfCacheScope; // fork tail: preserve compile-time cache state
  	g_branch = 1;
-@@ -2227,13 +2719,52 @@ void SetBranchReg(EEBranchRegMode mode, u32 call_return_pc, int wbreg, u32 jump_
+@@ -2227,13 +2750,52 @@ void SetBranchReg(EEBranchRegMode mode, u32 call_return_pc, int wbreg, u32 jump_
  	}
  	const a64::Register& branch_w = EmuConfig.Gamefixes.GoemonTlbHack ? a64::w0 : target_w;
  
@@ -67727,7 +70541,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	if (mode == EEBranchRegMode::Return)
  	{
-@@ -2268,15 +2799,13 @@ void SetBranchReg(EEBranchRegMode mode, u32 call_return_pc, int wbreg, u32 jump_
+@@ -2268,15 +2830,13 @@ void SetBranchReg(EEBranchRegMode mode, u32 call_return_pc, int wbreg, u32 jump_
  
  		emitCycleUpdateAndEventCheck();
  
@@ -67748,7 +70562,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	}
  	else
  	{
-@@ -2284,9 +2813,15 @@ void SetBranchReg(EEBranchRegMode mode, u32 call_return_pc, int wbreg, u32 jump_
+@@ -2284,9 +2844,15 @@ void SetBranchReg(EEBranchRegMode mode, u32 call_return_pc, int wbreg, u32 jump_
  		// DispatcherEvent converts RECCYCLE itself before calling recEventTest).
  		emitCycleUpdateAndEventCheck();
  
@@ -67765,7 +70579,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// recError's arguments. The target it reports is the one stored to
  	// cpuRegs.pc above.
  	armAsm->Bind(&unaligned);
-@@ -2372,8 +2907,11 @@ u32 recEeBlockContinuationSites(u32 pc_query, u32* out, u32 out_len)
+@@ -2372,8 +2938,11 @@ u32 recEeBlockContinuationSites(u32 pc_query, u32* out, u32 out_len)
  // move-cycle handling needed). Phase B reloads S0 pins the body displaced.
  static void _eeLoopReconcileBackedge()
  {
@@ -67779,7 +70593,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	_flushConstRegs(false);
  
  	for (int i = 0; i < NUM_ARM_GPR_REGS; i++)
-@@ -2406,6 +2944,7 @@ static void _eeLoopReconcileBackedge()
+@@ -2406,6 +2975,7 @@ static void _eeLoopReconcileBackedge()
  // Back-edge tail — replaces SetBranchImm on the resident self-loop taken arm.
  static void SetBranchBackedge()
  {
@@ -67787,7 +70601,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	const Cop2VfCacheScope vfCacheScope; // fork tail: preserve compile-time cache state
  	g_branch = 1;
  
-@@ -2447,6 +2986,7 @@ static void SetBranchBackedge()
+@@ -2447,6 +3017,7 @@ static void SetBranchBackedge()
  		if (want.inuse && (want.mode & MODE_WRITE))
  			armStoreEERegPtrRaw(armXRegister(i), &cpuRegs.GPR.r[want.reg].UD[0]);
  	}
@@ -67795,7 +70609,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	armAsm->Mov(RWSCRATCH, s_loopTopPc);
  	armAsm->Str(RWSCRATCH, armCpuRegMem(&cpuRegs.pc));
  	armEmitJmp(DispatcherEvent);
-@@ -2470,6 +3010,7 @@ static void emitNoteFastForward(u8 kind)
+@@ -2470,6 +3041,7 @@ static void emitNoteFastForward(u8 kind)
  
  void SetBranchImm(u32 imm)
  {
@@ -67803,7 +70617,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	recEeIssueChargeExit(imm);
  	if (s_loopResident && !s_loopBackedgeEmitted && imm == s_loopTopPc)
  	{
-@@ -2489,10 +3030,17 @@ void SetBranchImm(u32 imm)
+@@ -2489,10 +3061,17 @@ void SetBranchImm(u32 imm)
  	// anyway, address 0 resolves like any other: a block in RAM page 0, or the
  	// unmapped-page handler. (x86's iR5900.cpp asserts here and would abort on
  	// the same ELF.)
@@ -67823,7 +70637,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	// WaitLoop speedhack: when the block scanner detected this block as a
  	// pure-nop spin branching back to itself (s_nBlockFF), fast-forward the
-@@ -2500,7 +3048,7 @@ void SetBranchImm(u32 imm)
+@@ -2500,7 +3079,7 @@ void SetBranchImm(u32 imm)
  	// and jump straight to DispatcherEvent. Saves the dozens of iterations
  	// the loop would otherwise burn waiting for an event to fire. Matches
  	// the x86 path in iR5900.cpp:iBranchTest under Speedhacks.WaitLoop.
@@ -67832,7 +70646,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	{
  		const u32 cycles = scaleblockcycles_clear(EeChargeForm::AddImm12);
  		if (cycles != 0)
-@@ -2513,6 +3061,21 @@ void SetBranchImm(u32 imm)
+@@ -2513,6 +3092,21 @@ void SetBranchImm(u32 imm)
  		return;
  	}
  
@@ -67854,7 +70668,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// Update the pinned cycle delta and check events.
  	emitCycleUpdateAndEventCheck();
  
-@@ -2534,6 +3097,7 @@ void SetBranchImm(u32 imm)
+@@ -2534,6 +3128,7 @@ void SetBranchImm(u32 imm)
  // emitCallPairPush.
  void SetBranchImmCall(u32 imm, u32 return_pc)
  {
@@ -67862,7 +70676,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// A call to its own return address only reads the pc: no return will take
  	// a pair, so leave none behind.
  	if (imm == return_pc)
-@@ -2555,8 +3119,12 @@ void SetBranchImmCall(u32 imm, u32 return_pc)
+@@ -2555,8 +3150,12 @@ void SetBranchImmCall(u32 imm, u32 return_pc)
  	// A zero target is legal and reachable here — see SetBranchImm. This is the
  	// site the PS2SDK `jal 0` lands on.
  
@@ -67877,7 +70691,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	const bool key_in_ra_pin = callPairKeyInRaPin(return_pc);
  	iFlushCall(FLUSH_EVERYTHING);
-@@ -2567,11 +3135,27 @@ void SetBranchImmCall(u32 imm, u32 return_pc)
+@@ -2567,11 +3166,27 @@ void SetBranchImmCall(u32 imm, u32 return_pc)
  	a64::Label landing;
  	emitCallPairPush(return_pc, &landing, key_in_ra_pin);
  
@@ -67906,7 +70720,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	{
  		a64::SingleEmissionCheckScope guard(armAsm);
  		u8* patch_site = armGetCurrentCodePointer();
-@@ -2584,12 +3168,7 @@ void SetBranchImmCall(u32 imm, u32 return_pc)
+@@ -2584,12 +3199,7 @@ void SetBranchImmCall(u32 imm, u32 return_pc)
  	// call so the continuation falls through; our block formation ends at
  	// the call, and one predicted direct B costs ~a cycle on the hit path).
  	armAsm->Bind(&landing);
@@ -67920,7 +70734,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  }
  
  // =====================================================================================================
-@@ -2611,9 +3190,13 @@ struct BranchCompileState
+@@ -2611,9 +3221,13 @@ struct BranchCompileState
  	bool clampConstsValid; // SL-13: q25/q26 broadcast validity at the fork point
  	R5900::Issue::State issue;
  	bool issueExitCharged;
@@ -67934,7 +70748,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  		issue = s_eeIssue;
  		issueExitCharged = s_eeIssueExitCharged;
  		vfCache = cop2VfCacheGetState();
-@@ -2629,6 +3212,8 @@ struct BranchCompileState
+@@ -2629,6 +3243,8 @@ struct BranchCompileState
  
  	void restore() const
  	{
@@ -67943,7 +70757,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  		s_eeIssue = issue;
  		s_eeIssueExitCharged = issueExitCharged;
  		cop2VfCacheSetState(vfCache);
-@@ -2730,11 +3315,17 @@ struct ColdIsland
+@@ -2730,11 +3346,17 @@ struct ColdIsland
  {
  	std::unique_ptr<a64::Label> label;
  	u8* island;
@@ -67962,7 +70776,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  #ifdef PCSX2_RECOMPILER_TESTS
  static u32 s_coldIslandBodiesEmitted = 0;
-@@ -2754,11 +3345,92 @@ void recEmitColdIslandBranch(a64::Condition cond, std::function<void()> body)
+@@ -2754,11 +3376,92 @@ void recEmitColdIslandBranch(a64::Condition cond, std::function<void()> body)
  	s_coldIslands.push_back(std::move(x));
  }
  
@@ -68055,7 +70869,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	for (int k = 0; k < s_numSideExits; k++)
  	{
  		SuperblockSideExit& x = s_sideExits[k];
-@@ -2774,6 +3446,10 @@ static void recEmitSideExitIslands()
+@@ -2774,6 +3477,10 @@ static void recEmitSideExitIslands()
  		x.island = armGetCurrentCodePointer();
  		armAsm->b(int64_t{0}); // placeholder; patched to the cold body
  	}
@@ -68066,7 +70880,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  }
  
  // SL-11: compact cold-exit tail — SetBranchImm's shape with the Str-pc /
-@@ -2782,6 +3458,7 @@ static void recEmitSideExitIslands()
+@@ -2782,6 +3489,7 @@ static void recEmitSideExitIslands()
  // WaitLoop FF), which never apply to a continuation side exit in practice.
  static void recEmitSideExitTail(u32 imm)
  {
@@ -68074,7 +70888,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	recEeIssueChargeExit(imm);
  	if ((s_loopResident && !s_loopBackedgeEmitted && imm == s_loopTopPc) ||
  		(EmuConfig.Speedhacks.WaitLoop && s_nBlockFF && imm == s_branchTo))
-@@ -2796,6 +3473,13 @@ static void recEmitSideExitTail(u32 imm)
+@@ -2796,6 +3504,13 @@ static void recEmitSideExitTail(u32 imm)
  
  	iFlushCall(FLUSH_EVERYTHING);
  
@@ -68088,7 +70902,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	armAsm->Mov(RWSCRATCH, imm);
  	armAsm->Mov(RWARG2, scaleblockcycles_clear(EeChargeForm::MovzImm16));
  	recEeNoteChargeSite(EeChargeSite::SuperblockExit);
-@@ -2821,22 +3505,51 @@ static void recPatchIslandB(u8* site, const u8* target)
+@@ -2821,22 +3536,51 @@ static void recPatchIslandB(u8* site, const u8* target)
  	HostSys::FlushInstructionCache(site, 4);
  }
  
@@ -68143,7 +70957,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	for (int k = 0; k < n; k++)
  	{
  		SuperblockSideExit& x = s_sideExits[k];
-@@ -2855,13 +3568,23 @@ static void recEmitColdSideExits()
+@@ -2855,13 +3599,23 @@ static void recEmitColdSideExits()
  	{
  		x.cold = armGetCurrentCodePointer();
  		x.body();
@@ -68168,7 +70982,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	s_coldPtr = armEndBlock();
  
  	// Each island patch opens its own write scope (armPatchCodeWord); an
-@@ -3519,6 +4242,7 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
+@@ -3519,6 +4273,7 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
  	if (EmuConfig.EnablePatches)
  		Patch::ApplyDynamicPatches(pc);
  
@@ -68176,7 +70990,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	const u32 old_code = cpuRegs.code;
  	EEINST* old_inst_info = g_pCurInstInfo;
  
-@@ -3533,6 +4257,14 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
+@@ -3533,6 +4288,14 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
  	// corrupt or be corrupted by the cache.
  	if (!cop2OpPreservesVfCache(cpuRegs.code))
  		cop2VfCacheFlush();
@@ -68191,7 +71005,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	if (cop2FlagRunClosesBefore(cpuRegs.code))
  		cop2FlagRunClose();
  
-@@ -3549,6 +4281,7 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
+@@ -3549,6 +4312,7 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
  	}
  
  	g_pCurInstInfo++;
@@ -68199,7 +71013,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	// Branch/jump in a delay slot. Verbatim port of the x86 check_branch_delay
  	// block (iR5900.cpp:1742-1803, "new code by FlatOut"). When the delay slot is
-@@ -3669,11 +4402,16 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
+@@ -3669,11 +4433,16 @@ void recompileNextInstruction(bool delayslot, bool swapped_delay_slot)
  				recBranchCall(opcode.interpret);
  			else
  				recCall(opcode.interpret);
@@ -68216,7 +71030,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// SP misalignment check disabled: MMI/COP2 instructions legitimately use
  	// r29 as SIMD data, causing massive false-positive spam.
  
-@@ -3980,6 +4718,7 @@ static void recClear(u32 addr, u32 size)
+@@ -3980,6 +4749,7 @@ static void recClear(u32 addr, u32 size)
  {
  	addr = HWADDR(addr);
  	const u32 end = addr + size * 4;
@@ -68224,7 +71038,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  #ifdef PCSX2_RECOMPILER_TESTS
  	// Keep the loop-residency introspection in sync with the live block set.
-@@ -3996,6 +4735,8 @@ static void recClear(u32 addr, u32 size)
+@@ -3996,6 +4766,8 @@ static void recClear(u32 addr, u32 size)
  	if (!position)
  		return;
  
@@ -68233,7 +71047,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// No write scope here: the only code writes below are Remove()'s entry
  	// stubs, and those open their own per-site scope (armPatchCodeWord).
  	// SetFnptr/recLUT targets are ordinary heap data. The arena-wide
-@@ -4072,6 +4813,7 @@ static void recClear(u32 addr, u32 size)
+@@ -4072,6 +4844,7 @@ static void recClear(u32 addr, u32 size)
  		lowerextent = std::min(lowerextent, blockstart);
  		upperextent = std::max(upperextent, blockend);
  		pblock->SetFnptr((uptr)JITCompile);
@@ -68241,7 +71055,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  		position = recBlocks.Previous(position);
  	}
-@@ -4149,6 +4891,7 @@ static void dyna_page_reset(u32 start, u32 sz)
+@@ -4149,6 +4922,7 @@ static void dyna_page_reset(u32 start, u32 sz)
  // residency (the entry check must run every iteration).
  static bool memory_protect_recompiled_code(u32 startpc, u32 size)
  {
@@ -68249,7 +71063,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	u32 inpage_ptr = HWADDR(startpc);
  	const u32 inpage_sz = size * 4;
  
-@@ -4172,6 +4915,9 @@ static bool memory_protect_recompiled_code(u32 startpc, u32 size)
+@@ -4172,6 +4946,9 @@ static bool memory_protect_recompiled_code(u32 startpc, u32 size)
  		case ProtMode_Manual:
  		{
  			// Set up arguments for DispatchBlockDiscard (w0=addr, w1=size)
@@ -68259,7 +71073,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  			armAsm->Mov(a64::w0, inpage_ptr);
  			armAsm->Mov(a64::w1, inpage_sz / 4);
  
-@@ -4392,6 +5138,8 @@ static void recResetRaw()
+@@ -4392,6 +5169,8 @@ static void recResetRaw()
  	EERecFallback::MaybeLogCop2VuCensus(false);
  #endif
  
@@ -68268,7 +71082,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// COP2 macro-mode emitters read their clamp/mask constants from the pack
  	// ([RSTATE, #imm]) — (re)write them before any block compiles.
  	cop2RecWritePackConstants();
-@@ -4407,7 +5155,26 @@ static void recResetRaw()
+@@ -4407,7 +5186,26 @@ static void recResetRaw()
  	// grows monotonically across resets into permanent per-word fallback.
  	s_eeConstantPool.Reset();
  
@@ -68296,7 +71110,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	armStartBlock();
  	const u8* dispStart = armGetCurrentCodePointer();
  	_DynGen_Dispatchers();
-@@ -4430,8 +5197,13 @@ static void recResetRaw()
+@@ -4430,8 +5228,13 @@ static void recResetRaw()
  	s_condVeneerEvent = static_cast<const u8*>(DispatcherEvent);
  	s_condVeneerReg = static_cast<const u8*>(DispatcherReg);
  
@@ -68310,7 +71124,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	s_blocksStart = recPtr;
  
  	s_coldPtr = s_coldBase;
-@@ -4496,6 +5268,7 @@ static void recResetRaw()
+@@ -4496,6 +5299,7 @@ static void recResetRaw()
  		memset(s_pInstCache, 0, sizeof(EEINST) * s_nInstCacheSize);
  
  	recBlocks.Reset();
@@ -68318,7 +71132,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	s_eeChargeSites = 0;
  	s_eeFormChangeSites = 0;
  	s_eeFormChangeBlocks = 0;
-@@ -4515,6 +5288,13 @@ static void recResetRaw()
+@@ -4515,6 +5319,13 @@ static void recResetRaw()
  	// else prunes the map, and it would otherwise accumulate for the whole VM
  	// session. Mirrors x86 iR5900.cpp.
  	vtlb_ClearLoadStoreInfo();
@@ -68332,7 +71146,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	maxrecmem = 0;
  	s_maxBlockBytes = 0;
  
-@@ -4670,6 +5450,9 @@ bool recEeRepatchCycleCharges(s8 new_selector)
+@@ -4670,6 +5481,9 @@ bool recEeRepatchCycleCharges(s8 new_selector)
  	if (eeRecNeedsReset)
  		return refuse("an EE recompiler reset is already pending");
  
@@ -68342,7 +71156,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	s_eeDoomedBlocks.clear();
  	u32 orphaned_sites = 0;
  	const u32 saved_block_cycles = s_nBlockCycles;
-@@ -4762,6 +5545,7 @@ bool recEeRepatchCycleCharges(s8 new_selector)
+@@ -4762,6 +5576,7 @@ bool recEeRepatchCycleCharges(s8 new_selector)
  
  static void recShutdown()
  {
@@ -68350,7 +71164,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  #ifdef PCSX2_RECOMPILER_TESTS
  	// The only dump a short run reaches: every reset it saw came before the
  	// first block compiled.
-@@ -5082,6 +5866,10 @@ static bool recSkipTimeoutLoop(s32 reg, bool is_timeout_loop)
+@@ -5082,6 +5897,10 @@ static bool recSkipTimeoutLoop(s32 reg, bool is_timeout_loop)
  	// if new_reg > 0, jump to dispatcher (an event interrupted the loop)
  	// else loop finished, continue at s_nEndBlock
  
@@ -68361,7 +71175,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	// if (delta >= 0) goto DispatcherEvent
  	armAsm->Cmp(RECCYCLE, 0);
  	armEmitCondBranch(a64::ge, DispatcherEvent);
-@@ -5216,6 +6004,28 @@ static u32 eeSuperblockClampSplit(u32 startpc, u32 branch_i, u32 target)
+@@ -5216,6 +6035,28 @@ static u32 eeSuperblockClampSplit(u32 startpc, u32 branch_i, u32 target)
  	return target;
  }
  
@@ -68390,7 +71204,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  static void recRecompile(const u32 startpc)
  {
  	u32 i;
-@@ -5257,7 +6067,7 @@ static void recRecompile(const u32 startpc)
+@@ -5257,7 +6098,7 @@ static void recRecompile(const u32 startpc)
  	}
  
  	armSetAsmPtr(recPtr, recPtrEnd - recPtr + _64kb, &s_eeConstantPool);
@@ -68399,7 +71213,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	emitCondVeneers();
  
  	s_pCurBlock = GETBLOCK(startpc);
-@@ -5268,21 +6078,34 @@ static void recRecompile(const u32 startpc)
+@@ -5268,21 +6109,34 @@ static void recRecompile(const u32 startpc)
  	// linking branches to BASEBLOCKEX::fnptr, so it must be the aligned
  	// address — using recPtr instead lands the branch on padding bytes
  	// and triggers SIGILL.
@@ -68436,7 +71250,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	s_nBlockCycles = 0;
  	R5900::Issue::Reset(s_eeIssue);
  	s_eeIssueExitCharged = false;
-@@ -5292,6 +6115,12 @@ static void recRecompile(const u32 startpc)
+@@ -5292,6 +6146,12 @@ static void recRecompile(const u32 startpc)
  	// stale SL-1 back-edge registration from the previous compile.
  	s_pCurBlockEx->backedge_site = 0;
  	s_pCurBlockEx->backedge_stub = 0;
@@ -68449,17 +71263,36 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  	pc = startpc;
  	g_cpuHasConstReg = g_cpuFlushedConstReg = 1;
-@@ -5601,7 +6430,9 @@ StartRecomp:
+@@ -5601,7 +6461,28 @@ StartRecomp:
  	pxAssert(s_nEndBlock > startpc);
  
  	// Self-modifying code detection: generate inline memory checks for manual blocks.
 +	const u8* const self_check = armPeekCodePointer();
  	const bool is_manual_block = memory_protect_recompiled_code(startpc, (s_nEndBlock - startpc) >> 2);
 +	EeSched::Keep(self_check, armPeekCodePointer());
++
++	// The movie library's slice decoder, done at once (MpegFast.h). Where it is not, the block goes on.
++	if (MpegFast::g_bits && MpegFast::Wants(startpc))
++	{
++		armFlushCycleDelta();
++		armFlushEEGPRPins();
++		armAsm->Mov(RWARG1, startpc);
++		armEmitCall((void*)MpegFast::Run);
++		a64::Label not_done;
++		armAsm->Cbz(a64::w0, &not_done);
++		armReloadCycleDelta();
++		armReloadEEGPRPins();
++		armAsm->Cmp(RECCYCLE, 0);
++		armEmitCondBranch(a64::ge, DispatcherEvent);
++		armEmitJmp(DispatcherReg);
++		armAsm->Bind(&not_done);
++		armReloadCycleDelta();
++		armReloadEEGPRPins();
++	}
  
  	// Infinite (wait) loop detection — verbatim port of the x86 hazard
  	// tracker (ix86-32/iR5900.cpp:2438-2515), replacing the old all-NOP-only
-@@ -5690,6 +6521,8 @@ StartRecomp:
+@@ -5690,6 +6571,8 @@ StartRecomp:
  				break;
  			}
  		}
@@ -68468,7 +71301,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	}
  	else
  	{
-@@ -5798,6 +6631,17 @@ StartRecomp:
+@@ -5798,6 +6681,17 @@ StartRecomp:
  		// drains the list on every completed compile).
  		s_numSideExits = 0;
  		s_coldIslands.clear();
@@ -68486,7 +71319,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  
  		// SL-1 candidacy: a resident self-loop is a block whose terminal branch
  		// targets its own startpc. Wait-loop-FF blocks keep the fast-forward
-@@ -5807,8 +6651,10 @@ StartRecomp:
+@@ -5807,8 +6701,10 @@ StartRecomp:
  		// SetBranchBackedge for the full contract.
  		s_loopResident = false;
  		s_loopBackedgeEmitted = false;
@@ -68498,7 +71331,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  			const int ninsts = static_cast<int>((s_nEndBlock - startpc) / 4);
  			int uses[32] = {};
  			for (int k = 1; k <= ninsts; k++)
-@@ -5851,6 +6697,7 @@ StartRecomp:
+@@ -5851,6 +6747,7 @@ StartRecomp:
  			}
  			_clearNeededArm64GPRregs();
  			std::memcpy(s_loopEntryState, arm64gprs, sizeof(arm64gprs));
@@ -68506,7 +71339,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  			s_loopTopPc = startpc;
  			s_loopTopLabel = std::make_unique<a64::Label>();
  			armAsm->Bind(s_loopTopLabel.get());
-@@ -5861,6 +6708,7 @@ StartRecomp:
+@@ -5861,6 +6758,7 @@ StartRecomp:
  			recompileNextInstruction(false, false);
  
  		s_loopResident = false;
@@ -68514,7 +71347,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	}
  
  	pxAssert((pc - startpc) >> 2 <= 0xffff);
-@@ -5940,18 +6788,26 @@ StartRecomp:
+@@ -5940,18 +6838,26 @@ StartRecomp:
  		// cut here; one ended by an interpreter call charged it there.
  		recEeIssueChargeCut(pc);
  		iFlushCall(FLUSH_EVERYTHING);
@@ -68543,7 +71376,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	}
  	else
  	{
-@@ -5984,18 +6840,35 @@ StartRecomp:
+@@ -5984,18 +6890,35 @@ StartRecomp:
  			{
  				iFlushCall(FLUSH_EVERYTHING);
  
@@ -68585,7 +71418,7 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  			}
  		}
  	}
-@@ -6012,14 +6885,27 @@ StartRecomp:
+@@ -6012,14 +6935,27 @@ StartRecomp:
  	// keeps Perf::ee.RegisterPC consistent with the linker's view of the block.
  	s_pCurBlockEx->x86size = static_cast<u32>((uptr)armGetCurrentCodePointer() - s_pCurBlockEx->fnptr);
  
@@ -68615,18 +71448,23 @@ index 3d2589e3de195d21c8bf20e522548c47596740cb..25f1613a291e4d8da6dbc0ba38570078
  	pxAssert((g_cpuHasConstReg & g_cpuFlushedConstReg) == g_cpuHasConstReg);
  
 diff --git a/pcsx2/arm64/iR5900-arm64.h b/pcsx2/arm64/iR5900-arm64.h
-index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8dbcd9e297 100644
+index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..9ea9e4148b73e59f2c56eaff072091e7f9a34882 100644
 --- a/pcsx2/arm64/iR5900-arm64.h
 +++ b/pcsx2/arm64/iR5900-arm64.h
-@@ -247,6 +247,7 @@ static __fi void armEmitEeFprWordFromSlotMem(const vixl::aarch64::Register& word
+@@ -245,8 +245,12 @@ static __fi void armEmitEeFprWordFromSlotMem(const vixl::aarch64::Register& word
+ // abs = delta + nextEventCycle. RECCYCLE itself is preserved (still the
+ // delta); `scratch` is clobbered. Pair with armReloadCycleDelta after any
  // call that can advance cpuRegs.cycle or reschedule nextEventCycle.
++// iR5900-arm64.cpp
++void recAskFirst(u32 (*func)(u32), u32 arg);
++
  static __fi void armFlushCycleDelta(const vixl::aarch64::Register& scratch = RXSCRATCH)
  {
 +	const ArmJitMapScope jit_map_scope(JitMap::Purpose::Cycles);
  	armAsm->Ldr(scratch, armCpuRegMem(&cpuRegs.nextEventCycle));
  	armAsm->Add(scratch, RECCYCLE, scratch);
  	armAsm->Str(scratch, armCpuRegMem(&cpuRegs.cycle));
-@@ -258,6 +259,7 @@ static __fi void armFlushCycleDelta(const vixl::aarch64::Register& scratch = RXS
+@@ -258,6 +262,7 @@ static __fi void armFlushCycleDelta(const vixl::aarch64::Register& scratch = RXS
  // is captured exactly. `scratch` is clobbered.
  static __fi void armReloadCycleDelta(const vixl::aarch64::Register& scratch = RXSCRATCH)
  {
@@ -68634,7 +71472,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	armAsm->Ldr(RECCYCLE, armCpuRegMem(&cpuRegs.cycle));
  	armAsm->Ldr(scratch, armCpuRegMem(&cpuRegs.nextEventCycle));
  	armAsm->Sub(RECCYCLE, RECCYCLE, scratch);
-@@ -308,6 +310,7 @@ static __fi const EEPinnedGPR* armEEPinForPtr(const void* field, int* offset_in_
+@@ -308,6 +313,7 @@ static __fi const EEPinnedGPR* armEEPinForPtr(const void* field, int* offset_in_
  // that can write guest GPRs, and at every JIT entry (see the REEPIN_* doc).
  static __fi void armReloadEEGPRPins()
  {
@@ -68642,7 +71480,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	for (const EEPinnedGPR& pin : kEEPinTable)
  		armAsm->Ldr(pin.host, armCpuRegMem(&cpuRegs.GPR.r[pin.gpr].UD[0]));
  }
-@@ -319,6 +322,7 @@ static __fi void armReloadEEGPRPins()
+@@ -319,6 +325,7 @@ static __fi void armReloadEEGPRPins()
  // Future rungs' caller-saved pins join automatically via the table walk.
  static __fi void armReloadEEClobberedPins()
  {
@@ -68650,7 +71488,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	for (const EEPinnedGPR& pin : kEEPinTable)
  	{
  		if (!armIsCalleeSavedRegister(static_cast<int>(pin.host.GetCode())))
-@@ -344,6 +348,7 @@ static __fi bool armIsPreserveMostSparedRegister(int reg)
+@@ -344,6 +351,7 @@ static __fi bool armIsPreserveMostSparedRegister(int reg)
  // walk.
  static __fi void armReloadEEPinsAfterPreserveMostCall()
  {
@@ -68658,7 +71496,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	for (const EEPinnedGPR& pin : kEEPinTable)
  	{
  		const int reg = static_cast<int>(pin.host.GetCode());
-@@ -371,6 +376,7 @@ static __fi void armReloadEEPinsAfterPreserveMostCall()
+@@ -371,6 +379,7 @@ static __fi void armReloadEEPinsAfterPreserveMostCall()
  // already-expensive boundaries).
  static __fi void armFlushEEGPRPins()
  {
@@ -68666,7 +71504,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	for (const EEPinnedGPR& pin : kEEPinTable)
  		armAsm->Str(pin.host, armCpuRegMem(&cpuRegs.GPR.r[pin.gpr].UD[0]));
  }
-@@ -382,6 +388,7 @@ static __fi void armFlushEEGPRPins()
+@@ -382,6 +391,7 @@ static __fi void armFlushEEGPRPins()
  // call in their registers, so they need neither.)
  static __fi void armFlushEEClobberedPins()
  {
@@ -68674,7 +71512,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	for (const EEPinnedGPR& pin : kEEPinTable)
  	{
  		if (!armIsCalleeSavedRegister(static_cast<int>(pin.host.GetCode())))
-@@ -397,6 +404,7 @@ static __fi void armFlushEEClobberedPins()
+@@ -397,6 +407,7 @@ static __fi void armFlushEEClobberedPins()
  // dirty in their registers, as they do across the dispatcher.
  static __fi void armFlushEEPinsForCall(u32 gpr_reads)
  {
@@ -68682,7 +71520,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	for (const EEPinnedGPR& pin : kEEPinTable)
  	{
  		if (!armIsCalleeSavedRegister(static_cast<int>(pin.host.GetCode())) || (gpr_reads & (1u << pin.gpr)))
-@@ -412,6 +420,7 @@ static __fi void armFlushEEPinsForCall(u32 gpr_reads)
+@@ -412,6 +423,7 @@ static __fi void armFlushEEPinsForCall(u32 gpr_reads)
  // guest GPR memory. Emits nothing for the current table.
  static __fi void armFlushEEPinsBeforePreserveMostCall()
  {
@@ -68690,7 +71528,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	for (const EEPinnedGPR& pin : kEEPinTable)
  	{
  		const int reg = static_cast<int>(pin.host.GetCode());
-@@ -639,6 +648,31 @@ extern const void* g_fpuGuardMaskStub;
+@@ -639,6 +651,31 @@ extern const void* g_fpuGuardMaskStub;
  
  void cop2DynGenModelStubs();
  void fpuDynGenModelStubs();
@@ -68722,7 +71560,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  
  extern u32 pc;             // recompiler pc
  extern int g_branch;       // set for branch
-@@ -731,6 +765,34 @@ vixl::aarch64::Label* recSuperblockAddSideExit(u32 branch_target, bool need_dela
+@@ -731,6 +768,34 @@ vixl::aarch64::Label* recSuperblockAddSideExit(u32 branch_target, bool need_dela
  
  // B.cond to an island whose body is emitted in the cold arena at block end.
  void recEmitColdIslandBranch(vixl::aarch64::Condition cond, std::function<void()> body);
@@ -68757,7 +71595,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  
  // After ERET's call: stop through recError when the pc it set is not a
  // multiple of 4. eret_pc is the ERET's own pc.
-@@ -758,6 +820,8 @@ enum class EEBranchRegMode
+@@ -758,6 +823,8 @@ enum class EEBranchRegMode
  // jump_pc and jump_rs are the jump's own pc and rs, for recError to report when
  // the target is unaligned.
  void SetBranchReg(EEBranchRegMode mode, u32 call_return_pc, int wbreg, u32 jump_pc, u32 jump_rs);
@@ -68766,7 +71604,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  void SetBranchImm(u32 imm);
  // recJAL tail: SetBranchImm plus a call pair push and a BL-form link
  // to the callee (falls back to SetBranchImm for WaitLoop-FF-shaped blocks).
-@@ -768,6 +832,8 @@ void SetBranchImmCall(u32 imm, u32 return_pc);
+@@ -768,6 +835,8 @@ void SetBranchImmCall(u32 imm, u32 return_pc);
  // delay slot, where branch-class ops run through the interpreter).
  void recSyscallPushPair(u32 return_pc);
  void recEretPopPair();
@@ -68775,7 +71613,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  
  void iFlushCall(int flushtype);
  void recBranchCall(void (*func)());
-@@ -892,6 +958,8 @@ void cop2EmitConditionalSync(bool interlock, void (*finishFunc)());
+@@ -892,6 +961,8 @@ void cop2EmitConditionalSync(bool interlock, void (*finishFunc)());
  // (defined in iCOP2-arm64.cpp). Must run during dispatcher generation,
  // before any block compiles — called from _DynGen_Dispatchers.
  void cop2DynGenSyncStubs();
@@ -68784,7 +71622,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  
  // VU0 parked in a recognized wait loop, as the COP2 sync stub tests it
  // (defined in microVU-arm64.cpp, which owns arming and disarming). Zero when
-@@ -911,16 +979,26 @@ void cop2RecWritePackConstants();
+@@ -911,16 +982,26 @@ void cop2RecWritePackConstants();
  // EP-2b: compile-time VF/ACC residency cache for hand-rolled COP2 macro ops
  // (defined in iCOP2-arm64.cpp — see the header comment there for the design
  // and the seam policy). The cache lives in q16..q20 for the duration of runs
@@ -68814,7 +71652,7 @@ index c6782a6d5349ff04005ef99b1351bbef78dc7bd6..61107f4a3262933bd2db1dd99d21ab8d
  	// The COP2 flag run (cop2FlagRunClose in iCOP2-arm64.cpp) rides in the
  	// same state, so branch forks and side exits snapshot it with the cache.
  	// cop2VfCacheFlush leaves it alone; cop2VfCacheReset closes it.
-@@ -931,6 +1009,44 @@ void cop2VfCacheFlush();                              // emit dirty writebacks +
+@@ -931,6 +1012,44 @@ void cop2VfCacheFlush();                              // emit dirty writebacks +
  Cop2VfCacheState cop2VfCacheGetState();               // fork-tail peek support
  void cop2VfCacheSetState(const Cop2VfCacheState&);
  bool cop2OpPreservesVfCache(u32 code);                // classifier for recompileNextInstruction
@@ -68958,10 +71796,27 @@ index 14cab3daa3f88f1d058595975f4d2cb73443eed9..c3d8d5c5e4946ab839e3e33a09f87c2b
  	// into an ARM64TYPE_PCWRITEBACK slot -- see SetBranchReg for how it's read
  	// back.
 diff --git a/pcsx2/arm64/iR5900Misc-arm64.cpp b/pcsx2/arm64/iR5900Misc-arm64.cpp
-index 290b70a0f64899ba87e7db844a8692b63b73a4a4..ec7b2f59f80d06b242348ea56a44f2477d7bad86 100644
+index 290b70a0f64899ba87e7db844a8692b63b73a4a4..03770cf5d04a82aac9bc85faed90e86b38dc4f90 100644
 --- a/pcsx2/arm64/iR5900Misc-arm64.cpp
 +++ b/pcsx2/arm64/iR5900Misc-arm64.cpp
-@@ -349,7 +349,11 @@ static void recVCallmsImpl(void (*func)())
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: GPL-3.0+
+ 
+ #include "arm64/iR5900-arm64.h"
++#include "EeRotateSkip.h"
+ #include "common/Assertions.h"
+ #include "common/Console.h"
+ 
+@@ -120,6 +121,8 @@ void recSYSCALL()
+ 		// derives the number as -$v1 when $v1 is negative; match it.
+ 		const s32 v1 = g_cpuConstRegs[3].SL[0];
+ 		const u8 call = v1 < 0 ? static_cast<u8>(0u - static_cast<u32>(v1)) : g_cpuConstRegs[3].UC[0];
++		if (call == EeRotateSkip::kRotate && EeRotateSkip::Enabled())
++			recAskFirst(EeRotateSkip::Idle, pc - 4);
+ 		if (Interp::SyscallReadsOnlyCallNumber(call))
+ 		{
+ 			recSyscallPushPair(pc);
+@@ -349,7 +352,11 @@ static void recVCallmsImpl(void (*func)())
  	armReloadEEClobberedPins();
  }
  
@@ -68974,7 +71829,7 @@ index 290b70a0f64899ba87e7db844a8692b63b73a4a4..ec7b2f59f80d06b242348ea56a44f247
  static void recVCALLMSR() { recVCallmsImpl(VCALLMSR); }
  
  // Lower instructions (SPEC2) — native NEON codegen for accumulator/conversion/simple ops
-@@ -459,7 +463,10 @@ void recCOP2()
+@@ -459,7 +466,10 @@ void recCOP2()
  #ifdef PCSX2_RECOMPILER_TESTS
  	EERecFallback::NoteCop2VuCompiled(cpuRegs.code);
  #endif

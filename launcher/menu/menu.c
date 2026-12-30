@@ -11,6 +11,7 @@
 #include "search.h"
 #include "name_entry.h"
 #include "notice.h"
+#include "thumbs.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>
@@ -32,6 +33,10 @@ const struct theme themes[THEMES] = {
 int theme; double now_s;
 
 enum { ROWS = 9 };
+// The covers: always five beside each other and two rows, without names. The cells come from the panel itself: on 4:3 they are just the shape of a cover
+enum { COLS = 5, GRID = 2 * COLS };
+static struct { float x, y, w, h; } wall = {7, 98, 202, 287};            // design pixels: the left upper corner of the first cell with its half gap, and the size of a cell
+#define GAP 8.f
 enum { TAB_LIBRARY, TAB_RECENT, TAB_FAVORITES, TABS };
 enum { AT_LIST, AT_SEARCH, AT_SETTINGS, AT_ASK, AT_GAME, AT_BIOS, AT_UPDATE, AT_RESUME, AT_MANAGE, AT_RENAME, AT_DELETE };                       // AT_ASK = before the very first cover: where the numbers go
 
@@ -39,11 +44,15 @@ static int at, tab, sel, top, dirty;                                    // sel =
 static int *view, n_view;                                               // the games of this tab, after the search
 static char last_game[1024], tab_game[TABS][1024];                      // game to come back to, and the one left behind in each tab
 static struct keyboard kb;
+static int as_covers;                                                   // the games are shown as covers, not as rows
 static int alternate_layout;
 static int filtered;
 static char g_path[1024];                                               // the game whose settings are open
 static int s_row, ask_auto;                                             // row in the settings; ask_auto = the question came from the switch, not from "Get covers"
 static int auto_update = 1, update_asked, u_row, u_sure;                 // u_... = the update page: its row, and "restore" was pressed once
+static int volume = 50, sounds;                                         // of the list's own sounds in percent, 0 = off; sounds = how many there were
+void (*menu_on_sound)(int, int);
+static void sound(int kind, int repeat) { sounds++; if (menu_on_sound && volume) menu_on_sound(kind, repeat ? volume * 3 / 4 : volume); }
 static int wifi_now, helpers, auto_done;                                // helpers: 0 = not yet, 1 = numbers are being read, 2 = all known
 
 // ---------------------------------------------------------------- the list on the screen
@@ -53,28 +62,34 @@ const char *empty_text(int line) {
     if (kb.length) return line ? "" : say(W_NO_MATCH);
     return say((tab == TAB_RECENT ? W_NO_RECENT : tab == TAB_FAVORITES ? W_NO_FAV : W_NO_GAMES) + line);
 }
-static void clamp_top(void) { if (top > n_view - ROWS) top = n_view - ROWS; if (top < 0) top = 0; }
+static void clamp_top(void) {                                           // covers: top is always the first of a row
+    if (as_covers) { int last = (n_view + COLS - 1) / COLS * COLS - GRID; if (top > last) top = last; if (top > 0) top -= top % COLS; }
+    else if (top > n_view - ROWS) top = n_view - ROWS;
+    if (top < 0) top = 0;
+}
 static void show_sel(void) {                                            // one more row stays in sight above and below, as long as there is one
+    if (as_covers) { int r = sel - sel % COLS; if (top > r) top = r; if (top < r + COLS - GRID) top = r + COLS - GRID; clamp_top(); return; }
     if (top > sel - 1) top = sel - 1;
     if (top < sel + 2 - ROWS) top = sel + 2 - ROWS;
     clamp_top();
 }
+static void place_top(int t) { top = t; clamp_top(); if (as_covers) show_sel(); }
 static void build_view(const char *want) {                              // want = path to stay on, or NULL = first row
     free(view); view = malloc((n_games + 1) * sizeof *view); n_view = sel = 0; dirty |= LOWER;
     if (!view) return;
     if (tab == TAB_RECENT) { for (int i = 0; i < recents.n; i++) for (int k = 0; k < n_games; k++) if (!strcmp(games[k].path, recents.s[i])) { if (n_view < n_games) view[n_view++] = k; break; } }
     else for (int k = 0; k < n_games; k++) if ((tab != TAB_FAVORITES || games[k].fav) && (!kb.length || strstr(games[k].find, kb.folded))) view[n_view++] = k;
     for (int i = 0; want && i < n_view; i++) if (!strcmp(games[view[i]].path, want)) sel = i;
-    top = sel - 3; clamp_top(); upper_change(0);                        // the chosen game sits on the fourth row, as drawn
+    place_top(sel - (as_covers ? 0 : 3)); upper_change(0);              // the chosen game sits on the fourth row, as drawn
 }
 static const char *keep(void) { struct game *g = chosen(); if (g) snprintf(last_game, sizeof last_game, "%s", g->path); return last_game; }
 static void sort_again(void) {                                          // titles have changed: a new order, but the chosen game stays where it is on the panel
-    int row = sel - top; keep(); game_titles(); build_view(last_game); top = sel - row; clamp_top();
+    int row = sel - top; keep(); game_titles(); build_view(last_game); place_top(sel - row);
 }
 static int language_pref;
 static void state_save(void) {
     char b[sizeof menu_cfg] = "";
-    snprintf(b, sizeof b, "theme=%s\nlanguage=%s\ntitles=%s\ncovers=%s\nupdates=%s\ntold=%d\ntab=%d\ngame=%s\n", T->name, ui_language_code(language_pref), by_file ? "file" : "disc", auto_covers ? "auto" : "ask", auto_update ? "auto" : "ask", told_covers, tab, keep());
+    snprintf(b, sizeof b, "theme=%s\nlanguage=%s\ntitles=%s\ncovers=%s\nupdates=%s\nsound=%d\nview=%s\ntold=%d\ntab=%d\ngame=%s\n", T->name, ui_language_code(language_pref), by_file ? "file" : "disc", auto_covers ? "auto" : "ask", auto_update ? "auto" : "ask", volume, as_covers ? "covers" : "list", told_covers, tab, keep());
     if (strcmp(b, menu_cfg)) { memcpy(menu_cfg, b, sizeof menu_cfg); save_later(SAVE_CFG); }
 }
 void menu_home(const char *h) { snprintf(home, sizeof home, "%s", h); }
@@ -85,7 +100,7 @@ int menu_open(const char *h, const char *a, const char *r) {
     char f1[400], f2[400]; snprintf(f1, sizeof f1, "%s/fonts", home); snprintf(f2, sizeof f2, "%s/fonts", app);
     const char *dirs[2] = {f1, f2};
     if (!fonts_open(dirs, 2)) { fprintf(stderr, "2wist-menu: no font in %s or %s\n", f1, f2); return 0; }
-    struct list c = {0}; list_load(&c, "menu.cfg"); language_pref = SYSTEM_LANG; by_file = auto_covers = told_covers = 0; auto_update = 1;
+    struct list c = {0}; list_load(&c, "menu.cfg"); language_pref = SYSTEM_LANG; by_file = auto_covers = told_covers = 0; auto_update = 1; volume = 50; as_covers = 0;
     for (int i = 0; i < c.n; i++) {
         const char *l = c.s[i];
         if (!strncmp(l, "theme=", 6)) for (int k = 0; k < THEMES; k++) if (!strcmp(l + 6, themes[k].name)) theme = k;
@@ -93,12 +108,14 @@ int menu_open(const char *h, const char *a, const char *r) {
         if (!strcmp(l, "titles=file")) by_file = 1;
         if (!strcmp(l, "covers=auto")) auto_covers = 1;
         if (!strcmp(l, "updates=ask")) auto_update = 0;
+        if (!strncmp(l, "sound=", 6)) { volume = atoi(l + 6); if (volume < 0 || volume > 100) volume = 50; }
+        if (!strcmp(l, "view=covers")) as_covers = 1;
         if (!strcmp(l, "told=1")) told_covers = 1;
         if (!strncmp(l, "tab=", 4)) { tab = atoi(l + 4); if (tab < 0 || tab >= TABS) tab = 0; }
         if (!strncmp(l, "game=", 5)) snprintf(last_game, sizeof last_game, "%s", l + 5);
     }
     ui_select_language(language_pref, root);
-    list_free(&c); update_open(); screen_off_read(); data_open(); build_view(last_game); return 1;
+    list_free(&c); update_open(); screen_off_read(); data_open(); build_view(last_game); sound(SOUND_READY, 0); return 1;
 }
 static int s_rows(void);
 // The page that asks for a BIOS stays until B, or until a good file is there: then the game starts by itself
@@ -118,8 +135,8 @@ void menu_rescan(void) {
     if (upper_playing()) return;
     if(at>=AT_MANAGE) { at=AT_LIST; dirty|=UPPER|LOWER; }
     if(at==AT_RESUME) { resume_clear(); at=AT_LIST; dirty|=UPPER|LOWER; }
-    if (at == AT_BIOS) { ids_stop(); games_scan(); covers_list(); build_view(bios.game); if (helpers) helpers = 1; bios_folder(); bios_again(); return; }
-    char was[1024]; int row = sel - top; ids_stop(); snprintf(was, sizeof was, "%s", keep()); games_scan(); covers_list(); build_view(last_game); top = sel - row; clamp_top();
+    if (at == AT_BIOS) { ids_stop(); games_scan(); covers_list(); thumbs_forget(NULL); build_view(bios.game); if (helpers) helpers = 1; bios_folder(); bios_again(); return; }
+    char was[1024]; int row = sel - top; ids_stop(); snprintf(was, sizeof was, "%s", keep()); games_scan(); covers_list(); thumbs_forget(NULL); build_view(last_game); place_top(sel - row);
     // The card with this game was pulled out while its settings were open: no key may change the settings of another game
     if (at == AT_GAME && (!n_view || strcmp(g_path, chosen()->path))) at = AT_SETTINGS;
     if (at == AT_SETTINGS && (!n_view || strcmp(was, chosen()->path))) s_row = 0;
@@ -167,21 +184,22 @@ int menu_choice(const char *file) {
 void menu_time(double t) { now_s = t; }
 void menu_helpers(void) { if (!helpers) helpers = 1; }
 int menu_fds(struct pollfd *p) {
-    int n = 0, f[MENU_FDS] = {cover_fd(), ids_fd(), fetch_fd(), saves_fd(), update_fd()};
+    int n = 0, f[MENU_FDS] = {cover_fd(), ids_fd(), fetch_fd(), saves_fd(), update_fd(), thumbs_fd()};
     for (int i = 0; i < MENU_FDS; i++) if (f[i] >= 0) p[n++] = (struct pollfd){f[i], POLLIN, 0};
     return n;
 }
-static void cover_news(void) { upper_change(0); if (at == AT_SETTINGS) dirty |= LOWER; }
+static void cover_news(void) { upper_change(0); if (at == AT_SETTINGS || (at == AT_LIST && as_covers)) dirty |= LOWER; }
 void menu_events(void) {
     upper_answer();
     if (ids_fd() >= 0) { int i = ids_read(); if (i >= 0) { dirty |= LOWER; if (chosen() == &games[i]) upper_change(0); } }
     if (fetch_fd() >= 0 && fetch_read()) cover_news();
     if (update_fd() >= 0 && update_read()) dirty |= LOWER;
+    if (thumbs_fd() >= 0 && thumbs_read()) dirty |= at >= AT_MANAGE ? UPPER : LOWER;
 }
 static void helpers_step(void) {
     if (auto_update && !update_asked && helpers && wifi_now > 0 && *update.now) { update_asked = 1; update_check(1); }
     if (helpers == 1 && !ids_step(n_view ? view[sel] : 0)) { helpers = 2; sort_again(); if (at == AT_SETTINGS) dirty |= LOWER; }
-    if (helpers == 2 && auto_covers && told_covers && !auto_done && wifi_now > 0) { auto_done = 1; if (fetch_start()) dirty |= LOWER; }
+    if (helpers == 2 && auto_covers && told_covers && !auto_done && wifi_now > 0) { auto_done = 1; if (fetch_start(1)) dirty |= LOWER; }
 }
 static int play(void);
 static int bios_tick(double *w) {
@@ -235,14 +253,24 @@ static void favorite(void) {
     int i = list_find(&favs, g->path); g->fav = i < 0;
     if (i < 0) list_add(&favs, g->path); else list_drop(&favs, i);
     save_later(SAVE_FAVS); dirty |= LOWER;
-    if (tab == TAB_FAVORITES) { int s = sel, t = top; build_view(NULL); sel = s < n_view ? s : n_view ? n_view - 1 : 0; top = t; clamp_top(); upper_change(0); }
+    if (tab == TAB_FAVORITES) { int s = sel, t = top; build_view(NULL); sel = s < n_view ? s : n_view ? n_view - 1 : 0; place_top(t); upper_change(0); }
 }
+static void move_to(int s) { if (s != sel) { sel = s; show_sel(); dirty |= LOWER; upper_change(0); } }
+static void grid_move(enum key k, int wrap) {                           // among the covers: left and right go on in the next row, up and down stay in the column
+    int s = sel, last = n_view - 1; if (!n_view) return;
+    if (k == K_LEFT) s = sel ? sel - 1 : wrap ? last : 0;
+    if (k == K_RIGHT) s = sel < last ? sel + 1 : wrap ? 0 : last;
+    if (k == K_UP) s = sel >= COLS ? sel - COLS : wrap ? last - last % COLS + sel : sel;
+    if (k == K_DOWN) s = sel / COLS < last / COLS ? sel + COLS : wrap ? sel % COLS : sel;
+    move_to(s > last ? last : s);                                       // the last row may be a short one
+}
+static void show_as(int covers) { as_covers = covers; place_top(sel - (as_covers ? 0 : 3)); state_save(); dirty |= LOWER; }
 static void move(int by, int wrap) {
     if (!n_view) return;
     int s = sel + by;
     if (s < 0) s = wrap && sel == 0 ? n_view - 1 : 0;
     if (s >= n_view) s = wrap && sel == n_view - 1 ? 0 : n_view - 1;
-    if (s != sel) { sel = s; show_sel(); dirty |= LOWER; upper_change(0); }
+    move_to(s);
 }
 static void open_search(void) {
     if (tab != TAB_LIBRARY) set_tab(TAB_LIBRARY);
@@ -265,7 +293,7 @@ static void search_edit(int erase) {
     keyboard_edit(&kb,erase);
     build_view(NULL);
 }
-enum { S_THEME, S_LANGUAGE, S_TITLES, S_COVERS, S_AUTO, S_UPDATE, S_NAME, S_GAME, S_SKIP, S_MANAGE, S_HALF };       // rows of the settings; S_NAME only shows whose settings follow
+enum { S_THEME, S_LANGUAGE, S_SOUND, S_VIEW, S_TITLES, S_COVERS, S_AUTO, S_UPDATE, S_NAME, S_GAME, S_SKIP, S_MANAGE, S_HALF };       // rows of the settings; S_NAME only shows whose settings follow
 static int s_rows(void) { struct game *g = chosen(); return !g ? S_NAME : g->can_half ? S_HALF + 1 : S_HALF; }
 static int settings_top(void) { return s_row>=ROWS?s_row-ROWS+1:0; }
 static float name_x(int i);
@@ -275,7 +303,9 @@ static struct game target;
 static char target_path[1024];
 static int management_row, delete_armed;
 static const char *management_error;
-static const char *const management_items[]={"표시 이름 변경","원래 이름 복원","게임 파일 삭제"};
+static char cover_file[COVER_PATH];                                     // the cover that is about to be deleted
+enum { M_NAME, M_RESTORE, M_COVER, M_GAME, M_ROWS };
+static const char *const management_items[M_ROWS]={"표시 이름 변경","원래 이름 복원","표지 삭제","게임 파일 삭제"};
 enum { NAME_TOOLS=8 };
 static const char *const tool_symbols[]={"Aa","띄어쓰기","-",".",":","(",")","모두 지우기"};
 static void manage_open(struct game *g) {
@@ -312,25 +342,32 @@ static void change_case(void) {
     edit.keys.x=x; edit.keys.y=y;
 }
 static void management_key(enum key k) {
+    if(at==AT_MANAGE && ((k==K_UP && !management_row) || (k==K_DOWN && management_row==M_ROWS-1))) return;
     dirty|=LOWER|UPPER; management_error=NULL;
     if(!management_current()) { at = AT_LIST; return; }
     if(k==K_B) { at=at==AT_MANAGE?AT_SETTINGS:AT_MANAGE; delete_armed=0; return; }
     if(at==AT_MANAGE) {
         if(k==K_UP && management_row>0) management_row--;
-        if(k==K_DOWN && management_row<2) management_row++;
+        if(k==K_DOWN && management_row<M_ROWS-1) management_row++;
         if(k!=K_A) return;
-        if(management_row==0) {
+        if(management_row==M_NAME) {
             edit=(struct name_entry){0};
             snprintf(edit.text,sizeof edit.text,"%s",chosen()->title);
             name_layout(&edit,language); at=AT_RENAME;
-        } else if(management_row==1) name_commit(1);
-        else { delete_armed=0; at=AT_DELETE; }
+        } else if(management_row==M_RESTORE) name_commit(1);
+        else if(management_row==M_GAME || *cover_path(chosen(),cover_file,sizeof cover_file)) { delete_armed=0; at=AT_DELETE; }
     } else if(at==AT_DELETE) {
         if(k==K_LEFT) delete_armed=0;
         if(k==K_RIGHT) delete_armed=1;
         if(k==K_A && !delete_armed) at=AT_MANAGE;
         if(k!=K_Y || !delete_armed) return;
         delete_armed=0;
+        if(management_row==M_COVER) {
+            int gone=cover_delete(chosen(),cover_file);
+            if(gone>0) { thumbs_forget(cover_file); upper_change(1); }
+            management_error=gone>0?"표지를 삭제했습니다":gone?"파일을 확인할 수 없습니다":"삭제하지 못했습니다";
+            at=AT_MANAGE; return;
+        }
         int result=game_delete_file(&target);
         if(result<=0) { management_error=result?"파일을 확인할 수 없습니다":"삭제하지 못했습니다"; return; }
         int i=list_find(&favs,target_path);
@@ -363,7 +400,7 @@ static void management_key(enum key k) {
 static int missing_covers(void) { int n = 0; for (int i = 0; i < n_games; i++) n += cover_missing(&games[i]); return n; }
 static void get_covers(void) {
     if (fetch_state == FETCH_BUSY) fetch_stop();
-    else if (helpers == 2 && missing_covers()) { if (told_covers) fetch_start(); else { at = AT_ASK; ask_auto = 0; } }
+    else if (helpers == 2 && missing_covers()) { if (told_covers) fetch_start(0); else { at = AT_ASK; ask_auto = 0; } }
 }
 // ---------------------------------------------------------------- the settings a game runs with (gopts.h); the dashboard changes the same files
 static struct gfile g_own, g_all, g_base;                                       // the chosen game's file and the one for all games
@@ -460,6 +497,8 @@ static void s_change(int by) {
         if (language_pref < SYSTEM_LANG) language_pref = LANGUAGES - 1;
         ui_select_language(language_pref, root);
         state_save(); sort_again(); upper_change(1); break;
+    case S_SOUND: volume = by > 0 && volume >= 100 ? 0 : volume + 10 * by; if (volume < 0) volume = 0; state_save(); break;      // never from silence to the loudest
+    case S_VIEW: show_as(!as_covers); break;
     case S_TITLES: by_file = !by_file; state_save(); sort_again(); break;
     case S_COVERS: get_covers(); break;
     case S_AUTO: if (!auto_covers && !told_covers) { at = AT_ASK; ask_auto = 1; } else { auto_covers = !auto_covers; auto_done = 0; state_save(); } break;
@@ -492,12 +531,12 @@ static void u_key(enum key k, int repeat) {
 }
 static void ask_answer(int yes) {
     at = AT_SETTINGS; dirty |= LOWER; if (!yes) return;
-    told_covers = 1; if (ask_auto) { auto_covers = 1; auto_done = 0; } else fetch_start();
+    told_covers = 1; if (ask_auto) { auto_covers = 1; auto_done = 0; } else fetch_start(0);
     state_save();
 }
 static void s_move(int by) { int n = s_rows(), s = s_row + by; if (s == S_NAME) s += by; if (s >= 0 && s < n) { s_row = s; dirty |= LOWER; } }
 
-int menu_key(enum key k, int repeat) {
+static int press(enum key k, int repeat) {
     if (upper_playing()) return ACT_NONE;
     if (repeat && k > K_RIGHT && !((at == AT_SEARCH || at==AT_RENAME) && k == K_X)) return ACT_NONE;
     if (at==AT_RESUME) {
@@ -538,11 +577,13 @@ int menu_key(enum key k, int repeat) {
         case K_B: case K_SELECT: close_search(0); break;
         case K_Y: case K_START: close_search(1); break;
         default: break;
-    } else switch (k) {
+    } else if (as_covers && k <= K_RIGHT) grid_move(k, !repeat);
+    else switch (k) {
         case K_UP: move(-1, !repeat); break;
         case K_DOWN: move(1, !repeat); break;
         case K_LEFT: move(-ROWS, 0); break;
         case K_RIGHT: move(ROWS, 0); break;
+        case K_START: show_as(!as_covers); break;
         case K_L: set_tab(tab - 1); break;
         case K_R: set_tab(tab + 1); break;
         case K_A: return play();
@@ -555,10 +596,26 @@ int menu_key(enum key k, int repeat) {
     return ACT_NONE;
 }
 
+int menu_key(enum key k, int repeat) {
+    int was = at, before = dirty, played = upper_playing(); dirty = 0;
+    int act = press(k, repeat), news = dirty; dirty |= before;          // a key that changes nothing makes no sound
+    if (act == ACT_QUIT || (news && (k == K_B || (at == AT_LIST && was == AT_SETTINGS) || (at == AT_SETTINGS && was == AT_GAME)))) sound(SOUND_BACK, 0);
+    else if ((!played && upper_playing()) || (news && (k == K_A || k == K_X || k == K_Y || k >= K_START))) sound(SOUND_OK, 0);
+    else if (news) sound(SOUND_MOVE, repeat);
+    return act;
+}
+
 // ---------------------------------------------------------------- where things are (lower panel, design pixels)
 #define ROW0 116.6f                                                     // line above the first row
 #define PITCH 58.18f
 #define ROW_LINE(i) (ROW0 + PITCH * (i))
+// The covers: two rows of cells between the two lines. COVER_W : COVER_H is the shape of a PS2 cover
+#define CELL_W (wall.w)
+#define CELL_H (wall.h)
+#define CELL_X(i) (wall.x + CELL_W * (i))
+#define CELL_Y(i) (wall.y + CELL_H * (i))
+#define COVER_W 166.f
+#define COVER_H 240.f
 // Drawing and touch use the same centered row bounds, including partial rows.
 #define KEY_H 60.f
 static int search_rows(void) { return 9-kb.rows; }
@@ -577,12 +634,13 @@ static void tabs_place(canvas *c) {
     for (int i = 0; i < TABS; i++) { x += gap; tabs[i] = (struct tab_place){x + len[i] / 2, x - 15, x + len[i] + 15}; x += len[i]; }
 }
 
-int menu_touch(int phase, float x, float y) {
+static int touch(int phase, float x, float y) {
     static float y0, x0; static int drag, top0, down; if (upper_playing()) { down = 0; return ACT_NONE; }
     if (phase == TOUCH_DOWN) { x0 = x; y0 = y; top0 = at == AT_GAME ? g_top : top; drag = 0; down = 1; return ACT_NONE; }
     if (!down) return ACT_NONE;
     if (phase == TOUCH_MOVE) {
-        if ((at != AT_LIST && at != AT_GAME) || y0 < ROW0 || y0 > ROW_LINE(ROWS)) return ACT_NONE;
+        int tiles = at == AT_LIST && as_covers && n_view;
+        if ((at != AT_LIST && at != AT_GAME) || y0 < (tiles ? CELL_Y(0) : ROW0) || y0 > (tiles ? CELL_Y(2) : ROW_LINE(ROWS))) return ACT_NONE;
         if (!drag && fabsf(y - y0) > 20) drag = 1;
         if (drag && at == AT_GAME) {
             int next = top0 + (int)roundf((y0 - y) / PITCH);
@@ -597,8 +655,8 @@ int menu_touch(int phase, float x, float y) {
             return ACT_NONE;
         }
         if (drag) {
-            int t = top; top = top0 + (int)roundf((y0 - y) / PITCH); clamp_top();
-            if (top != t) { int s = sel; if (sel < top) sel = top; if (sel >= top + ROWS) sel = top + ROWS - 1; if (sel >= n_view) sel = n_view ? n_view - 1 : 0; dirty |= LOWER; if (s != sel) upper_change(0); }
+            int t = top; top = top0 + (tiles ? COLS * (int)roundf((y0 - y) / CELL_H) : (int)roundf((y0 - y) / PITCH)); clamp_top();
+            if (top != t) { int s = sel; if (sel < top) sel = top + (tiles ? sel % COLS : 0); if (sel >= top + (tiles ? GRID : ROWS)) sel = tiles ? top + COLS + sel % COLS : top + ROWS - 1; if (sel >= n_view) sel = n_view ? n_view - 1 : 0; dirty |= LOWER; if (s != sel) upper_change(0); }
         }
         return ACT_NONE;
     }
@@ -611,15 +669,17 @@ int menu_touch(int phase, float x, float y) {
     }
     down = 0; if (drag || fabsf(x - x0) > 40 || fabsf(y - y0) > 40) return ACT_NONE;
     if((at>=AT_MANAGE || at==AT_UPDATE || (at==AT_BIOS && bios.go<=0)) && y<88 && x<660) return menu_key(K_B,0);
-    if (y > ROW_LINE(ROWS) + 20) {                                      // button help
+    int tiles = at == AT_LIST && as_covers && n_view;
+    if (y > (tiles ? CELL_Y(2) + 4 : ROW_LINE(ROWS) + 20)) {             // button help
         static const enum key ks[4] = {K_A, K_B, K_X, K_Y};
         for (int i = 0; i < 4; i++) if (helps[i].x > 0 && x > helps[i].x - 32 && x < helps[i].end + 20) return menu_key(ks[i], 0);
         return ACT_NONE;
     }
     int r = y >= ROW0 ? (int)((y - ROW0) / PITCH) : -1; if (r >= ROWS) r = -1;
+    if (tiles) r = y >= CELL_Y(0) && y < CELL_Y(2) && x >= CELL_X(0) && x < CELL_X(COLS) ? (int)((y - CELL_Y(0)) / CELL_H) * COLS + (int)((x - CELL_X(0)) / CELL_W) : -1;
     if(at>=AT_MANAGE) {
         if(y<88 && x<230) return menu_key(K_B,0);
-        if(at==AT_MANAGE && r>=0 && r<3) {
+        if(at==AT_MANAGE && r>=0 && r<M_ROWS) {
             management_row=r; return menu_key(K_A,0);
         }
         if(at==AT_DELETE && y>=452 && y<=544) {
@@ -702,6 +762,14 @@ int menu_touch(int phase, float x, float y) {
     return ACT_NONE;
 }
 
+int menu_touch(int phase, float x, float y) {
+    int was = at, before = dirty, played = upper_playing(), heard = sounds; dirty = 0;
+    int act = touch(phase, x, y), news = dirty; dirty |= before;
+    if (phase != TOUCH_UP || sounds != heard) return act;               // touch() has pressed a key
+    if ((!played && upper_playing()) || (news && at > was)) sound(SOUND_OK, 0); else if (news) sound(at < was ? SOUND_BACK : SOUND_MOVE, 0);
+    return act;
+}
+
 // ---------------------------------------------------------------- lower panel
 static void magnifier(canvas *c, float x, float y, uint32_t rgb) {
     const float h[2][3] = {{x + 9.2f, y + 9, 3.7f}, {x + 16.8f, y + 16.3f, 3.7f}};
@@ -742,10 +810,23 @@ static const char *card_label(const struct game *g) {
     if(*root && !strncmp(p,root,strlen(root))) p+=strlen(root);
     return !strncmp(p,"/run/sd2/",9)?"SD2":!strncmp(p,"/data/",6)?"SD1":"";
 }
+static uint32_t blend(uint32_t a, uint32_t b, int t) {                  // t = 0 (a) .. 256 (b)
+    uint32_t o = 0; for (int i = 0; i < 24; i += 8) { int p = a >> i & 255, q = b >> i & 255; o |= (uint32_t)(p + (q - p) * t / 256) << i; } return o;
+}
+static void cover_size(canvas *c) { thumbs_begin((int)lrintf(COVER_W * c->s), (int)lrintf(COVER_H * c->s)); }
+static void small_cover(canvas *c, const struct game *g, float x, float y) {        // the cover, or a plate with a disc for a game without one
+    char p[COVER_PATH]; const picture *t = *cover_path(g, p, sizeof p) ? thumb(p, 0) : NULL;
+    if (t) picture_draw(c, t, x, y);
+    else round_rect(c, x, y, COVER_W, COVER_H, 8, blend(T->bg, T->muted, 56));
+    if (!t || T->light) round_box(c, x + 0.8f, y + 0.8f, COVER_W - 1.6f, COVER_H - 1.6f, 7, 1.6f, blend(T->bg, T->muted, 150));       // a white cover on a white panel needs an edge
+    if (*p) return;                                                     // it is being made
+    float cx = x + COVER_W / 2, cy = y + COVER_H / 2; uint32_t ink = blend(T->bg, T->muted, 170), hole = blend(T->bg, T->muted, 56);
+    disc(c, cx, cy, 54, ink); ring(c, cx, cy, 44, 1.6f, hole); disc(c, cx, cy, 17, hole); disc(c, cx, cy, 10, ink); disc(c, cx, cy, 6, hole);
+}
 static void manage_top(canvas *c) {
     struct game *g=chosen(); if(!g) return;
     clear(c,T->bg); upper_lines(c);
-    int item=at==AT_RENAME?0:at==AT_DELETE?2:management_row;
+    int item=at==AT_RENAME?M_NAME:management_row;
     int entry=at==AT_SETTINGS;
     char b[96]; snprintf(b,sizeof b,"%s    %s    %.2f GB",card_label(g),g->type,g->size/1e9);
     guide_caption(c,say(W_MANAGE),F_LIST,16,32,70,LEFT,283,T->accent);
@@ -757,10 +838,13 @@ static void manage_top(canvas *c) {
         round_rect(c,50,400,924,136,19,T->sel);
         guide_caption(c,*edit.text?edit.text:ui_text("이름을 입력하세요"),F_TITLE,23,320,292,CENTER,550,T->sel_text);
     } else {
-        // A disc with either a title card or a bin beside it.
-        disc(c,361,466,86,T->muted);
-        ring(c,361,466,72,3,T->bg); disc(c,361,466,24,T->bg);
-        if(item==2 && !entry) {
+        // A disc, or the cover, with either a title card or a bin beside it.
+        if(item==M_COVER && !entry) { cover_size(c); small_cover(c,g,361-COVER_W/2,346); thumbs_go(); }
+        else {
+            disc(c,361,466,86,T->muted);
+            ring(c,361,466,72,3,T->bg); disc(c,361,466,24,T->bg);
+        }
+        if(item>=M_COVER && !entry) {
             round_rect(c,591,414,126,134,14,T->accent);
             round_rect(c,580,392,148,14,5,T->accent);
             round_rect(c,626,377,56,18,6,T->accent);
@@ -774,7 +858,9 @@ static void manage_top(canvas *c) {
     }
     const char *title=entry?say(W_MANAGE):ui_text(management_items[item]);
     guide_caption(c,title,F_TITLE,21,320,389,CENTER,567,T->text);
-    const char *hint=item==2&&!entry?"세이브, 표지, 설정은 유지됩니다":"실제 파일 이름은 유지됩니다";
+    char p[COVER_PATH];
+    const char *hint=entry || item<M_COVER?"실제 파일 이름은 유지됩니다":item==M_GAME?"세이브, 표지, 설정은 유지됩니다":
+                     !*cover_path(g,p,sizeof p)?"표지가 없습니다":cover_got(p)?"표지 받기로 다시 받을 수 있습니다":"삭제하면 복구할 수 없습니다";
     guide_caption(c,ui_text(management_error?management_error:hint),F_INFO,16,320,457,CENTER,575,management_error?T->accent:T->muted);
 }
 static float name_x(int i) {
@@ -783,20 +869,22 @@ static float name_x(int i) {
 static void back_title(canvas *c,const char *s);
 static void manage_bottom(canvas *c) {
     static const int manage_help[]={W_OPEN,W_BACK,-1,-1},edit_help[]={W_TYPE,W_CANCEL,W_DELETE,W_SAVE_NAME};
-    static const int remove_help[]={-1,W_CANCEL,-1,W_DELETE},cancel_help[]={W_CANCEL,W_BACK,-1,-1};
-    back_title(c,at==AT_MANAGE?say(W_MANAGE):ui_text(management_items[at==AT_DELETE?2:0]));
+    static const int no_help[]={-1,W_BACK,-1,-1}, remove_help[]={-1,W_CANCEL,-1,W_DELETE},cancel_help[]={W_CANCEL,W_BACK,-1,-1};
+    back_title(c,at==AT_MANAGE?say(W_MANAGE):ui_text(management_items[at==AT_DELETE?management_row:M_NAME]));
     hline(c,22,1002,87,1.25f,T->l_tabs);
     if(at==AT_MANAGE) {
-        rows_frame(c,3,management_row);
-        for(int i=0;i<3;i++) {
+        char p[COVER_PATH]; int none=!chosen() || !*cover_path(chosen(),p,sizeof p);
+        rows_frame(c,M_ROWS,management_row);
+        for(int i=0;i<M_ROWS;i++) {
             int hot=i==management_row;
-            uint32_t ink=hot?T->sel_text:i==2?T->accent:T->text;
+            uint32_t ink=hot?T->sel_text:i==M_COVER && none?T->muted:i>=M_COVER?T->accent:T->text;
             guide_caption(c,ui_text(management_items[i]),F_LIST,19,61,(ROW_LINE(i)+29)/1.6f,LEFT,506,ink);
         }
-        helpbar(c,manage_help,0);
+        helpbar(c,management_row==M_COVER && none?no_help:manage_help,0);
     } else if(at==AT_DELETE) {
-        guide_caption(c,ui_text("삭제하면 복구할 수 없습니다"),F_TITLE,21,320,130,CENTER,585,T->accent);
-        const char *p=target.file;
+        int cover=management_row==M_COVER;
+        guide_caption(c,ui_text(cover && cover_got(cover_file)?"표지 받기로 다시 받을 수 있습니다":"삭제하면 복구할 수 없습니다"),F_TITLE,21,320,130,CENTER,585,T->accent);
+        const char *p=cover?strstr(cover_file,"/covers/")+1:target.file;
         char chunk[256];
         // Keep the extension and distinguishing suffix visible on long names.
         for(int line=0;line<3 && *p;line++) {
@@ -811,7 +899,7 @@ static void manage_bottom(canvas *c) {
             snprintf(chunk,sizeof chunk,"%.*s",(int)(p-start),start);
             guide_caption(c,chunk,F_LIST,16,320,166+22*line,CENTER,574,T->text);
         }
-        guide_caption(c,ui_text("세이브, 표지, 설정은 유지됩니다"),F_INFO,17,320,247,CENTER,570,T->text);
+        guide_caption(c,ui_text(cover?"게임, 세이브, 설정은 유지됩니다":"세이브, 표지, 설정은 유지됩니다"),F_INFO,17,320,247,CENTER,570,T->text);
         for(int i=0;i<2;i++) {
             int x=i?530:80,on=i==delete_armed;
             if(on) round_rect(c,x,452,415,92,14,T->sel);
@@ -887,6 +975,49 @@ static void value_arrows(canvas *c, float y) {
         stroke(c, p, 3, 0, T->accent);
     }
 }
+// The name of a game without a cover, in up to four lines on its plate
+static void plate_name(canvas *c, const char *s, float x, float y, float w, uint32_t ink) {
+    char line[4][80]; int n = 0;
+    while (*s && n < 4) {
+        const char *p = s, *space = NULL; size_t end = 0;
+        while (*p) {
+            const char *q = p; utf8_next(&q); if ((size_t)(q - s) >= sizeof line[0]) break;
+            char t[80]; snprintf(t, sizeof t, "%.*s", (int)(q - s), s); if (text_width(c, F_LIST, t) > w) break;
+            if (*p == ' ') space = p;
+            p = q; end = p - s;
+        }
+        if (*p && space && space > s) end = space - s;                   // between two words, if there is a gap
+        if (!end) break;
+        snprintf(line[n], sizeof line[0], "%.*s%s", (int)end, s, n == 3 && s[end] ? ".." : ""); n++; s += end; while (*s == ' ') s++;
+    }
+    for (int i = 0; i < n; i++) text(c, F_LIST, line[i], x, y + 29 * (i - (n - 1) / 2.f), CENTER, 0, ink);
+}
+static void cover_cell(canvas *c, int i, const struct game *g, int hot) {
+    char p[COVER_PATH]; float x = CELL_X(i % COLS) + GAP / 2, y = CELL_Y(i / COLS) + GAP / 2, w = CELL_W - GAP, h = CELL_H - GAP;
+    const picture *t = *cover_path(g, p, sizeof p) ? thumb(p, 0) : NULL; uint32_t plate = blend(T->bg, T->muted, 56);
+    if (t) picture_draw(c, t, x, y); else round_rect(c, x, y, w, h, 9, plate);
+    if (!*p) {
+        uint32_t ink = blend(T->bg, T->muted, 150); float cx = x + w / 2, cy = y + h * 0.36f, r = w * 0.25f > h * 0.19f ? h * 0.19f : w * 0.25f;
+        disc(c, cx, cy, r, ink); disc(c, cx, cy, r * 0.32f, plate); disc(c, cx, cy, r * 0.18f, ink); disc(c, cx, cy, r * 0.11f, plate);
+        role_size(F_LIST, 15); plate_name(c, g->title, cx, y + h * 0.76f, w - 22, T->text); role_size(F_LIST, 0);
+    }
+    if (hot) round_box(c, x + 1, y + 1, w - 2, h - 2, 9, 7, T->accent);
+    else if (T->light) round_box(c, x + 0.8f, y + 0.8f, w - 1.6f, h - 1.6f, 8, 1.6f, blend(T->bg, T->muted, 130));
+}
+static void draw_covers(canvas *c) {
+    float wide = c->w / c->s;                                           // a wide panel is more than 1024: the covers use all of it, and show their middle
+    wall.w = (wide - 14) / COLS; wall.h = fminf((wall.w - GAP) / COVER_W * COVER_H + GAP, 291); wall.x = 512 - wide / 2 + 7; wall.y = 384.6f - wall.h;
+    char p[COVER_PATH]; thumbs_begin((int)lrintf((CELL_W - GAP) * c->s), (int)lrintf((CELL_H - GAP) * c->s));
+    for (int i = 0; i < GRID && top + i < n_view; i++) cover_cell(c, i, &games[view[top + i]], top + i == sel);
+    for (int i = GRID; i < 2 * GRID && top + i < n_view; i++) thumb(cover_path(&games[view[top + i]], p, sizeof p), 1);       // the next panel, then the last one
+    for (int i = 1; i <= GRID && top >= i; i++) thumb(cover_path(&games[view[top - i]], p, sizeof p), 1);
+    thumbs_go();
+    int rows = (n_view + COLS - 1) / COLS;
+    if (rows > GRID / COLS) {
+        float span = 2 * CELL_H - 40, size = fmaxf(26, span * (GRID / COLS) / rows), x = CELL_X(COLS) + 1, y = CELL_Y(0) + 20 + (span - size) * (top / COLS) / (rows - GRID / COLS);
+        round_rect(c, x, y, 4, size, 2, T->muted);
+    }
+}
 static void draw_list(canvas *c) {
     struct game *g = chosen();
     int help[4] = {g ? W_PLAY : -1, filtered ? W_CLEAR_SEARCH : W_BACK, W_SETTINGS, !g ? -1 : g->fav ? W_REMOVE_FAV : W_FAVORITE};
@@ -899,6 +1030,7 @@ static void draw_list(canvas *c) {
     if (update.state == UPDATE_FOUND || update.undone) disc(c, 994, 30, 6.5f, T->accent);      // something waits in the settings
     hline(c, 22, 1002.5f, 87.2f, 1.25f, T->l_tabs);
     if (!g) empty_rows(c, 382);
+    else if (as_covers) { draw_covers(c); helpbar(c, help, g->fav); return; }
     else rows_frame(c, n_view - top < ROWS ? n_view - top : ROWS, sel - top);
     for (int i = 0; i < ROWS && top + i < n_view; i++) game_row(c, i, &games[view[top + i]], top + i == sel);
     scroll_mark(c, top, n_view);
@@ -946,9 +1078,9 @@ static void covers_text(char *o, size_t n) {                            // what 
     if (helpers < 2) { snprintf(o, n, "%s", say(W_READING)); return; }
     m = missing_covers(); if (m) snprintf(o, n, say(W_MISSING), m); else snprintf(o, n, "%s", say(W_ALL_THERE));
 }
-static const int setting_names[] = {W_THEME, W_LANGUAGE, W_TITLES, W_COVERS, W_AUTO, W_UPDATE, -1, W_GAME_SET, W_SKIP, W_MANAGE, W_HALF};
+static const int setting_names[] = {W_THEME, W_LANGUAGE, W_SOUND, W_VIEW, W_TITLES, W_COVERS, W_AUTO, W_UPDATE, -1, W_GAME_SET, W_SKIP, W_MANAGE, W_HALF};
 static void draw_settings(canvas *c) {
-    int help[4] = {W_CHANGE, W_BACK, -1, -1}; struct game *g = chosen(); int n = s_rows(), half = g && g->half && g->can_half; char got[80]; covers_text(got, sizeof got);
+    int help[4] = {W_CHANGE, W_BACK, -1, -1}; struct game *g = chosen(); int n = s_rows(), half = g && g->half && g->can_half; char got[80], loud[8]; covers_text(got, sizeof got); snprintf(loud, sizeof loud, "%d%%", volume);
     if (s_row == S_COVERS) help[0] = fetch_state == FETCH_BUSY ? W_STOP : helpers == 2 && missing_covers() ? W_GET : -1;
     if (s_row == S_GAME || s_row == S_MANAGE || s_row == S_UPDATE) help[0] = W_OPEN;
     if (s_row == S_SKIP && half) help[0] = -1;
@@ -960,7 +1092,7 @@ static void draw_settings(canvas *c) {
     for (int i=first;i<n && i<first+ROWS;i++) {
         float m = ROW_LINE(i-first) + 28.8f; int hot = i == s_row, off = i == S_SKIP && half;        // half pictures already leave out every second one
         if (i == S_NAME) { disc(c, 61.6f, m + 1.6f, 18.7f, T->icon); disc(c, 61.6f, m + 1.6f, 5.7f, T->bg); text(c, F_LIST, g->title, 114, m, LEFT, 875, T->muted); continue; }
-        const char *v = i == S_THEME ? say(T->label) : i == S_LANGUAGE ? say(language_pref == SYSTEM_LANG ? W_SYSTEM_LANG : W_LANGUAGE_NAME) : i == S_TITLES ? say(by_file ? W_BY_FILE : W_BY_DISC) : i == S_COVERS ? got : i == S_AUTO ? say(auto_covers ? W_ON : W_OFF) : i == S_UPDATE ? update.state == UPDATE_FOUND ? update.tag : *update.now ? update.now : "-" : (i == S_GAME || i==S_MANAGE) ? say(W_OPEN)
+        const char *v = i == S_THEME ? say(T->label) : i == S_LANGUAGE ? say(language_pref == SYSTEM_LANG ? W_SYSTEM_LANG : W_LANGUAGE_NAME) : i == S_SOUND ? volume ? loud : say(W_OFF) : i == S_VIEW ? say(as_covers ? W_AS_COVERS : W_AS_LIST) : i == S_TITLES ? say(by_file ? W_BY_FILE : W_BY_DISC) : i == S_COVERS ? got : i == S_AUTO ? say(auto_covers ? W_ON : W_OFF) : i == S_UPDATE ? update.state == UPDATE_FOUND ? update.tag : *update.now ? update.now : "-" : (i == S_GAME || i==S_MANAGE) ? say(W_OPEN)
                       : i == S_SKIP ? say(g->skip_off || half ? W_OFF : W_WHEN_SLOW) : say(g->half ? W_ON : W_OFF);
         if (i == S_UPDATE && (update.state == UPDATE_FOUND || update.undone)) disc(c, 61.6f, m + 1.6f, 6.5f, hot ? T->sel_text : T->accent);
         if (i == S_THEME) gear(c, 61.6f, m + 1.2f, hot ? T->sel_text : T->icon);
@@ -1014,10 +1146,26 @@ static void language_preview(canvas *c) {
         guide_caption(c,layout.key[row][j],F_LIST,18,x,y,CENTER,40,hot?T->sel_text:T->text);
     }
 }
+static void view_preview(canvas *c) {                                  // both ways to show the games, side by side
+    for (int i = 0; i < 2; i++) {
+        float x = 92 + 440 * i, y = 262; int on = i == as_covers;
+        round_box(c, x, y, 400, 330, 18, on ? 5 : 2, on ? T->accent : T->l_row);
+        for (int k = 0; k < (i ? GRID : 6); k++) {
+            float u = i ? x + 32 + 68 * (k % COLS) : x + 24, v = i ? y + 46 + 98 * (k / COLS) : y + 20 + 42 * k; int hot = k == 1;
+            if (!i) {
+                if (hot) round_rect(c, u - 6, v, 364, 40, 8, T->sel);
+                disc(c, u + 16, v + 20, 9, hot ? T->accent : T->icon); round_rect(c, u + 40, v + 15, 150 - 22 * (k % 3), 10, 5, hot ? T->sel_text : T->muted); round_rect(c, u + 292, v + 15, 52, 10, 5, hot ? T->sel_text : T->muted);
+                continue;
+            }
+            round_rect(c, u, v, 63, 91, 5, T->icon); if (hot) round_box(c, u, v, 63, 91, 5, 6, T->accent);
+        }
+        guide_caption(c, say(i ? W_AS_COVERS : W_AS_LIST), F_LIST, 18, (x + 200) / 1.6f, 353, CENTER, 230, on ? T->text : T->muted);
+    }
+}
 static void settings_preview(canvas *c) {
     struct game *game=chosen();
     int half=game && game->half && game->can_half;
-    char got[80];
+    char got[80], loud[8];
     struct guide g={
         .bg=T->bg,.text=T->text,.muted=T->muted,.accent=T->accent,.sel=T->sel,.ink=T->sel_text,.line=T->l_row,
         .section=say(W_SETTINGS),.title=game && s_row>=S_GAME?game->title:"",
@@ -1026,6 +1174,11 @@ static void settings_preview(canvas *c) {
     if(at==AT_ASK) {
         g.action=GUIDE_COVERS; g.index=1; g.name=say(W_ASK1); g.value=say(W_ASK3);
     } else switch(s_row) {
+    case S_SOUND:
+        snprintf(loud,sizeof loud,"%d%%",volume);
+        g.action=GUIDE_VOLUME; g.amount=volume; g.value=volume?loud:say(W_OFF);
+        g.hint=ui_text("목록의 버튼 소리, 게임 소리는 그대로");
+        break;
     case S_TITLES:
         g.action=GUIDE_TITLES; g.index=by_file; g.value=say(by_file?W_BY_FILE:W_BY_DISC);
         g.title=game?game->title:say(W_LIBRARY);
@@ -1054,13 +1207,14 @@ int menu_guide(canvas *c) {
     if (at == AT_BIOS) { bios_top(c, bios.state, bios.name, bios.title); return 1; }
     if (at == AT_UPDATE || (at == AT_SETTINGS && s_row == S_UPDATE)) { int on = at == AT_UPDATE && !u_working(); update_top(c, on ? u_row : U_MAIN, on && u_row == U_BACK); return 1; }
     if(at>=AT_MANAGE || (at==AT_SETTINGS && s_row==S_MANAGE)) { manage_top(c); return 1; }
-    if (at==AT_SETTINGS && (s_row==S_THEME || s_row==S_LANGUAGE)) {
+    if (at==AT_SETTINGS && (s_row==S_THEME || s_row==S_LANGUAGE || s_row==S_VIEW)) {
         clear(c,T->bg); upper_lines(c);
-        int lang=s_row==S_LANGUAGE;
+        int lang=s_row==S_LANGUAGE, how=s_row==S_VIEW;
         guide_caption(c,say(W_SETTINGS),F_LIST,16,32,70,LEFT,360,T->accent);
-        guide_caption(c,ui_text(lang?"언어":"테마"),F_TITLE,31,32,117,LEFT,220,T->text);
-        guide_caption(c,say(lang?(language_pref==SYSTEM_LANG?W_SYSTEM_LANG:W_LANGUAGE_NAME):T->label),
-                      F_LIST,20,607,117,RIGHT,330,T->text);
+        guide_caption(c,how?say(W_VIEW):ui_text(lang?"언어":"테마"),F_TITLE,31,32,117,LEFT,how?380:220,T->text);
+        guide_caption(c,say(how?(as_covers?W_AS_COVERS:W_AS_LIST):lang?(language_pref==SYSTEM_LANG?W_SYSTEM_LANG:W_LANGUAGE_NAME):T->label),
+                      F_LIST,20,607,117,RIGHT,how?180:330,T->text);
+        if(how) { view_preview(c); guide_caption(c,ui_text("목록에서 START로도 바꿉니다"),F_INFO,15,32,457,LEFT,570,T->muted); return 1; }
         if(lang) language_preview(c); else theme_preview(c);
         guide_caption(c,ui_text("현재 선택"),F_INFO,15,32,457,LEFT,198,T->muted);
         guide_caption(c,say(lang?W_LANGUAGE_NAME:T->label),F_LIST,16,607,457,RIGHT,338,T->text);
@@ -1178,4 +1332,4 @@ void menu_draw(canvas *c, int panel) {
     else if (at==AT_RESUME) resume_bottom(c,upper_playing());
     else if (at == AT_SEARCH) draw_search(c); else if (at == AT_SETTINGS) draw_settings(c); else if (at == AT_ASK) draw_ask(c); else if (at == AT_GAME) draw_game(c); else draw_list(c);
 }
-void menu_close(void) { resume_clear(); state_save(); fetch_stop(); update_stop(); upper_close(); data_close(); free(view); view = NULL; n_view = 0; fonts_close(); }
+void menu_close(void) { resume_clear(); state_save(); fetch_stop(); update_stop(); thumbs_close(); upper_close(); data_close(); free(view); view = NULL; n_view = 0; fonts_close(); }

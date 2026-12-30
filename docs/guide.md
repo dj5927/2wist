@@ -2,7 +2,7 @@
 
 # 2wist user guide
 
-For version 0.1.3 · [Install](../README.md#install) · [Release notes](releases/v0.1.3.md)
+For version 0.1.4 · [Install](../README.md#install) · [Release notes](releases/v0.1.4.md)
 
 [First start](#first-start) · [Game list](#game-list) · [During a game](#during-a-game) · [Settings](#settings) · [Sticks and buttons](#sticks-and-buttons) · [Covers](#covers) · [Saves and backup](#saves-and-backup) · [Troubleshooting](#troubleshooting)
 
@@ -27,15 +27,18 @@ The BIOS is copied to `2wist/system` once, so the card it came from may be remov
 | **Y** | Add to favorites or remove |
 | **L** · **R** | Library, Recent, Favorites |
 | **SELECT** | Search |
+| **START** | Change between the list and the covers |
 | **B** | Back |
 
 You can also touch the list and the tabs.
+
+**Covers.** Two rows of five covers on one screen. **Left**, **Right**, **Up** and **Down** choose a game. A game without a cover shows its name. **Settings → Game view** changes it too.
 
 **Search** works in the language you choose with **L** and **R**. Korean finds games by initial consonants, Chinese by pinyin or zhuyin.
 
 **Saves.** If a game has saves, a choice appears before it starts. **Left** and **Right** change the slot, **Up** and **Down** choose between resuming and a normal start.
 
-**Names and files.** **X → Manage game** changes the name shown in the list or deletes the game file. Changing the name does not touch the file. Deleting is permanent; saves, covers and settings stay.
+**Names and files.** **X → Manage game** changes the name shown in the list, or deletes the game file or the cover. Changing the name does not touch the file. Deleting is permanent; saves, covers and settings stay.
 
 ## During a game
 
@@ -74,7 +77,7 @@ The dashboard on the lower screen shows:
 
 <p align="center"><a href="../assets/screenshots/v0.1.0/en/half.png"><img src="../assets/screenshots/v0.1.0/en/half.png" width="46%" alt="Half drawing in the settings"></a></p>
 
-The upper screen explains the selected setting. Themes and the language are on the first page of **X**.
+The upper screen explains the selected setting. Themes, the language, **Menu sounds** and the game view are on the first page of **X**. Menu sounds are only the button sounds of the list, not the sound of the games: off, or 10 to 100 %. Default: 50 %.
 
 ## Sticks and buttons
 
@@ -89,6 +92,7 @@ No covers are included.
 
 - **Your own:** put a PNG or JPG into `2wist/covers` and name it after the number of the game, for example `SLUS-00000.png`.
 - **Download:** **X → Get covers**. 2wist sends only the numbers of your games to `raw.githubusercontent.com`, where the project [ps2-covers](https://github.com/xlenore/ps2-covers) keeps its pictures. Automatic download is off unless you turn it on.
+- **Delete:** **X → Manage game → Delete cover**. Only the cover you see goes; the game and its saves stay. A deleted cover does not come back by itself, but **Get covers** fetches it again.
 
 ## Saves and backup
 

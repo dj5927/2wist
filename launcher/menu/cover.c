@@ -358,6 +358,26 @@ static void memory_limit(void) {                                         // no p
     struct rlimit r = {240u << 20, 240u << 20}; setrlimit(RLIMIT_DATA, &r);
 #endif
 }
+void cover_helper(int a, int b) { only_keep(a, b); memory_limit(); }
+int cover_small(const char *path, uint32_t *px, int W2, int H2) {
+    int w, h, ok = 0; uint8_t *s = decode(path, &w, &h, 0), *o = NULL; if (!s) return 0;
+    for (size_t i = 0; i < (size_t)w * h * 4; i += 4) if (s[i + 3] != 255) { int al = s[i + 3]; s[i] = (s[i] * al + 21 * (255 - al)) / 255; s[i + 1] = (s[i + 1] * al + 19 * (255 - al)) / 255; s[i + 2] = (s[i + 2] * al + 27 * (255 - al)) / 255; s[i + 3] = 255; }
+    // A cover fills the place: a wide place shows its middle, a little above the centre, where the names mostly are. A picture that is no cover (wide or square) is shown whole, on a plain dark ground
+    float kx = (float)W2 / w, ky = (float)H2 / h, odd = kx / ky, k = w < h && odd > 0.8f ? fmaxf(kx, ky) : odd < 0.92f || odd > 1.08f ? fminf(kx, ky) : fmaxf(kx, ky);
+    int dw = (int)lrintf(w * k), dh = (int)lrintf(h * k); dw = dw < 1 ? 1 : dw > W2 ? W2 : dw; dh = dh < 1 ? 1 : dh > H2 ? H2 : dh;
+    float cw = dw / k, ch = dh / k, cx = (w - cw) / 2, cy = (h - ch) * 0.4f, band = h * 0.108f; if (odd > 1 && w < h) cy = h - ch < band ? 0 : fmaxf(cy, band);     // the band of the console at the top: all of it, or nothing
+    if (cx < 0) { cx = 0; cw = w; } if (cy < 0) { cy = 0; ch = h; }
+    if ((o = malloc((size_t)dw * dh * 4)) && resample(s, w, h, cx, cy, cx + cw, cy + ch, o, dw, dh)) {
+        int x0 = (W2 - dw) / 2, y0 = (H2 - dh) / 2; float r = W2 * 0.045f; ok = 1;
+        for (int y = 0; y < H2; y++) for (int x = 0; x < W2; x++) {
+            uint32_t c = 0x15131B; if (x >= x0 && x < x0 + dw && y >= y0 && y < y0 + dh) { const uint8_t *q = o + ((size_t)(y - y0) * dw + x - x0) * 4; c = (uint32_t)q[0] << 16 | q[1] << 8 | q[2]; }
+            float dx = fmaxf(r - x - 0.5f, x + 0.5f - W2 + r), dy = fmaxf(r - y - 0.5f, y + 0.5f - H2 + r), a = dx > 0 && dy > 0 ? r - sqrtf(dx * dx + dy * dy) + 0.5f : 1;
+            uint32_t m = a >= 1 ? 255 : a <= 0 ? 0 : (uint32_t)(a * 255 + 0.5f);
+            *px++ = m == 255 ? 0xff000000 | c : m << 24 | (c >> 16) * m / 255 << 16 | (c >> 8 & 255) * m / 255 << 8 | (c & 255) * m / 255;
+        }
+    }
+    free(o); stbi_image_free(s); return ok;
+}
 static int start(void) {
     int in[2], out[2]; if (deaths > 20) return 0;
     if (pipe2(in, O_CLOEXEC)) return 0;
