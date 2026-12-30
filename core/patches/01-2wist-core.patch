@@ -30212,7 +30212,7 @@ index f43708c9295a8c018b8ace4573ef4091d89d964f..11f6adcd1753e25e330361a03e234c1b
  
  		case SCE_IPU_PACK:
 diff --git a/pcsx2/IPU/IPU_MultiISA.cpp b/pcsx2/IPU/IPU_MultiISA.cpp
-index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b3a12d74f 100644
+index d8f24638e52f080aab04bdf5281697219f2531aa..e201c516b42607eb64c0af1c8def4e52e63203f4 100644
 --- a/pcsx2/IPU/IPU_MultiISA.cpp
 +++ b/pcsx2/IPU/IPU_MultiISA.cpp
 @@ -11,6 +11,7 @@
@@ -30241,7 +30241,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
  		/* Get the intra DC coefficient and inverse quantize it */
  		if (cc == 0)
  			decoder.dc_dct_pred[0] += get_luma_dc_dct_diff();
-@@ -1952,6 +1964,131 @@ static bool ipuSETVQ(u32 val)
+@@ -1952,6 +1964,140 @@ static bool ipuSETVQ(u32 val)
  	return true;
  }
  
@@ -30298,8 +30298,9 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
 +// transfers. False: nothing has been done.
 +__ri static bool convertRun(tIPU_CMD_CSC csc)
 +{
-+	// One quadword in the bit reader, as the ordinary steps begin.
-+	if (ipu_cmd.pos[0] || ipu_cmd.pos[1] || g_BP.BP || !g_BP.FillBuffer(64))
++	// The first macroblock of a command the ordinary way: a game may start the GIF right behind the command, on what lies there still.
++	// Then one quadword in the bit reader, as the ordinary steps begin.
++	if (!ipu_cmd.index || ipu_cmd.pos[0] || ipu_cmd.pos[1] || g_BP.BP || !g_BP.FillBuffer(64))
 +		return false;
 +	const u32 in = ipu1ch.madr, out = ipu0ch.madr;
 +	const u32 held = ipuRegs.ctrl.OFC, ahead = g_BP.FP + g_BP.IFC;
@@ -30313,6 +30314,14 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
 +		!ipu0ch.chcr.STR || ipu0ch.chcr.MOD != NORMAL_MODE || dmacRegs.ctrl.STS == STS_fromIPU || !ipu1ch.qwc || !ipu0ch.qwc ||
 +		((in | out) & 15))
 +		return false;
++	// Another channel on its way may not have read yet what lies where the output goes, or not have written yet what is the input. A
++	// game sends a row of macroblocks with the GIF and has the next one put in the same place at once: a console's GIF stays ahead of
++	// the IPU. One macroblock at a time then, and the rest in one piece when that channel is through.
++	if (gifch.chcr.STR || vif1ch.chcr.STR || vif0ch.chcr.STR || spr0ch.chcr.STR || spr1ch.chcr.STR)
++	{
++		IpuFast::g_count.runRefused |= 1u << 11;
++		return false;
++	}
 +	const u32 n = std::min({kCscRun, static_cast<u32>(csc.MBC) - static_cast<u32>(ipu_cmd.index) - 1, (ipu1ch.qwc - 1) / kIn, (ipu0ch.qwc - 1) / size});
 +	if (n < 2 || n > kCscRun)
 +		return false;
@@ -30373,7 +30382,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
  // IPU Transfers are split into 8Qwords so we need to send ALL the data
  __ri static bool ipuCSC(tIPU_CMD_CSC csc)
  {
-@@ -1959,14 +2096,17 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
+@@ -1959,14 +2105,17 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
  
  	for (;ipu_cmd.index < (int)csc.MBC; ipu_cmd.index++)
  	{
@@ -30396,7 +30405,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
  		if (csc.OFM)
  		{
  			ipu_cmd.pos[1] += ipu_fifo.out.write(((u32*) & decoder.rgb16) + 4 * ipu_cmd.pos[1], 32 - ipu_cmd.pos[1]);
-@@ -1988,6 +2128,7 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
+@@ -1988,6 +2137,7 @@ __ri static bool ipuCSC(tIPU_CMD_CSC csc)
  
  		ipu_cmd.pos[0] = 0;
  		ipu_cmd.pos[1] = 0;
@@ -30404,7 +30413,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
  	}
  
  	return true;
-@@ -1999,14 +2140,16 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
+@@ -1999,14 +2149,16 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
  
  	for (;ipu_cmd.index < (int)csc.MBC; ipu_cmd.index++)
  	{
@@ -30427,7 +30436,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
  
  		if (csc.OFM)
  		{
-@@ -2029,6 +2172,7 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
+@@ -2029,6 +2181,7 @@ __ri static bool ipuPACK(tIPU_CMD_CSC csc)
  
  		ipu_cmd.pos[0] = 0;
  		ipu_cmd.pos[1] = 0;
@@ -30435,7 +30444,7 @@ index d8f24638e52f080aab04bdf5281697219f2531aa..0a1599fe8d309c53bb47098173f3b42b
  	}
  
  	return true;
-@@ -2158,6 +2302,8 @@ __noinline void IPUWorker()
+@@ -2158,6 +2311,8 @@ __noinline void IPUWorker()
  
  		case SCE_IPU_CSC:
  			if (!ipuCSC(ipu_cmd.current)) return;

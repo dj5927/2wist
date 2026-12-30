@@ -2,5 +2,5 @@
 url https://github.com/ARMSX2/ARMSX2.git
 commit 82437fc692984a6e08e25c52f020b4324c737e27
 tree 464b1004bbca272b1af7586b68a1790eafd72438
-patched 038ba39c0c1538dbff71d584737bec1152457357
-patch 30584b485ec818e38cf08c1136cb757bcd1c8d4814941d8c2697019fe4aba71e patches/01-2wist-core.patch
+patched f4c76914f35bb5a98dd5c1f87f7414f9f3512b45
+patch 4238f19fcd4dad9c7f9987687d06400b2bbfe69b8ce08cdb0a25a02a33aef9a6 patches/01-2wist-core.patch
