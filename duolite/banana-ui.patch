@@ -1,0 +1,82 @@
+--- a/src/settings.cpp
++++ b/src/settings.cpp
+@@ -1295,9 +1295,7 @@
+             if(boardEmulatorSystem("ps2") && liteOwnerGpuName("ps2")) {
+                 page("ps2","PlayStation 2");
+                 const auto sec=emulatorDefaultsSection("PlayStation 2");
+-                native37(sec,"ps2","ARMSX2");
+-                add(sec.c_str(),"gamepad","Emulator","Standalone emulator.",
+-                    "","ps2.owner_engine",{liteOwnerGpuName("ps2")},{""},Item::INFO);
++                native37(sec,"ps2",lang::current().code=="ko"?"기본 에뮬레이터 및 구동":"Default emulator and PS2");
+             }
+             if(boardEmulatorSystem("saturn") && liteOwnerGpuName("saturn")) {
+                 page("saturn","Sega Saturn");
+--- a/src/settings_gamepanel.cpp
++++ b/src/settings_gamepanel.cpp
+@@ -1,3 +1,4 @@
++static bool ps2UsingTwist86=false;
+ #include <filesystem>
+ #include "board.h"
+ #include "game-media71.h"
+@@ -437,7 +438,7 @@
+             gRpgPhase="starting";gRpgRuntime.clear();gPortBlind=false;
+             gPortStart=-1;gPortSeconds=0;gPortBattery=-1;gPortBatteryTick=-1;gPortCover.reset();
+             gSaSlot=1;gSaYab=gSaFast=false;gSaHeld.clear();
+-            gOwnerSaCaps=owner_sa::reviewed(gSysId)&owner_sa::Exit;
++            ps2UsingTwist86=false;gOwnerSaCaps=owner_sa::reviewed(gSysId)&owner_sa::Exit;
+             gRpgPage=0; gRpgRow=3; gDown=-1; gSaRow=0;
+             gSaDown=-1;
+             return;
+@@ -2167,6 +2168,7 @@
+     }
+     bool Settings::ownerSaLaunchStatus(const std::string& phase,const std::string& runtime,const std::string& caps)
+     {
++        if(gSysId=="ps2" && runtime=="2wist")ps2UsingTwist86=true;
+         const unsigned mask=owner_sa::admitted(gSysId,phase,caps);
+         const bool changed=mask!=gOwnerSaCaps;
+         if(gSysId=="psp" && (mask&owner_sa::Save) && runtime!=gRpgRuntime && runtime.size()==10 && runtime.rfind("PSP slot ",0)==0 && runtime[9]>='1' && runtime[9]<='5')
+@@ -2513,7 +2515,7 @@
+ 		text(fit(gTitle,true,25,600),true,25,20,12,p.ink);
+ 		const bool port=gSysId=="ports";
+ 		const bool easy=gOwnerExitOnly || gSysId=="psp" || gSysId=="dreamcast" || gSysId=="duckstation" || gSysId=="saturn";
+-		text(gOwnerExitOnly?owner_sa::engine(gSysId):port?"PortMaster":gSysId=="psp"?"EasyPSP / PPSSPP":gSysId=="dreamcast"?"EasyCast / Flycast":gSysId=="saturn"?(gSaYab?"Yabadabadoo":"Sega Saturn"):gSysId=="duckstation"?"DuckStation SA":gSysId=="mkxp"?"mkxp-z SA":gSysId=="mvmz"?"RPG Maker MV/MZ SA":"EasyRPG Player SA",false,18,20,48,p.muted);
++		text(gOwnerExitOnly?(gSysId=="ps2" && ps2UsingTwist86?"2wist":owner_sa::engine(gSysId)):port?"PortMaster":gSysId=="psp"?"EasyPSP / PPSSPP":gSysId=="dreamcast"?"EasyCast / Flycast":gSysId=="saturn"?(gSaYab?"Yabadabadoo":"Sega Saturn"):gSysId=="duckstation"?"DuckStation SA":gSysId=="mkxp"?"mkxp-z SA":gSysId=="mvmz"?"RPG Maker MV/MZ SA":"EasyRPG Player SA",false,18,20,48,p.muted);
+ 		auto button = [&](float x,float y,float w,float h,const std::string& label) {
+ 			box("slot",false,x,y,w,h);
+ 			auto l=fit(lang::tr(label),true,19,w-12);
+--- a/src/settings_retroarch.cpp
++++ b/src/settings_retroarch.cpp
+@@ -90,6 +90,16 @@
+ bool saCategory(const std::string& name,int index) {
+     return name==saIds[index] || (index==5 && name.compare(0,5,"core/")==0 && name!="core/patches");
+ }
++// Keep the selector at the top. An inherited entry carries the resolved
++// engine in its first label, so cycling never requires a second helper call.
++template<class Options, class Entry>
++bool showPs2Option(const Options& all,const Entry& row) {
++    if(all.empty()||all.front().key!="ps2_engine"||row.key=="ps2_engine")return true;
++    const auto& pick=all.front();
++    const bool twist=pick.current=="2wist" || (pick.current=="inherit" && !pick.names.empty() &&
++        pick.names.front().find("2wist")!=std::string::npos);
++    return (row.key.rfind("twist_",0)==0)==twist;
++}
+ template<class Options>
+ std::vector<int> visibleSaTabs(const Options& options,bool nintendo3ds,bool kyuhachi=false) {
+     if(kyuhachi) return {-1,0,1,2,3,4,8,9};
+@@ -97,7 +107,7 @@
+     for(int i=0;i<saCount-1;++i) {
+         if(i==6&&!nintendo3ds) continue;
+         if(options.empty() || std::any_of(options.begin(),options.end(),
+-            [i](const auto& o){return saCategory(o.category,i);})) tabs.push_back(i);
++            [i,&options](const auto& o){return showPs2Option(options,o) && saCategory(o.category,i);})) tabs.push_back(i);
+     }
+     const auto quick=std::find(tabs.begin(),tabs.end(),7);
+     if(quick!=tabs.end() && !options.empty()) std::rotate(tabs.begin(),quick,quick+1);
+@@ -427,6 +437,7 @@
+     } else {
+         for(size_t i=0;i<raOptions.size();++i) {
+             const auto& o=raOptions[i];
++            if(!raChanges && !showPs2Option(raOptions,o))continue;
+             if(raChanges?o.own:input?(o.category=="input" &&
+                 frontendHotkey(o.key)==(raGroup==frontendHotkeysGroup)):sa?saCategory(o.category,visible[raTab]):
+                 (raTab==4?o.category=="core/"+raGroup:o.category==raIds[raTab]))
